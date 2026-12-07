@@ -1,5 +1,6 @@
 {
   "title": "Работа с агентами",
+  "icon": "Bot",
   "pages": [
     "claude-code",
     "codex",

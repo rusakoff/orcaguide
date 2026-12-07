@@ -1,5 +1,6 @@
 {
   "title": "Рецепты",
+  "icon": "ListChecks",
   "pages": [
     "design-mode-fix",
     "jump-worktrees",

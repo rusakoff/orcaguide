@@ -1,4 +1,5 @@
 {
   "title": "Браузер и режим дизайна",
+  "icon": "PanelsTopLeft",
   "pages": ["design-mode", "overview", "profiles"]
 }

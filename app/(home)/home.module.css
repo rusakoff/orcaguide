@@ -1,0 +1,357 @@
+.home {
+  --section-padding: clamp(40px, 6vw, 72px);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.hero h1 {
+  margin-block: 16px 24px;
+  font-size: clamp(48px, 7vw, 94px);
+}
+
+.heroCopy {
+  max-width: 46ch;
+  color: var(--guide-secondary);
+  font-size: clamp(17px, 1.7vw, 21px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+
+.workflow {
+  min-width: 0;
+  border: 1px solid var(--guide-line);
+  border-radius: var(--guide-panel-radius);
+  background: var(--guide-surface);
+}
+
+.diagram {
+  padding: clamp(24px, 5vw, 64px) 20px 32px;
+}
+
+.diagramRoot {
+  display: flex;
+  width: fit-content;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  margin-inline: auto;
+  border-radius: var(--guide-control-radius);
+  background: var(--guide-ink);
+  color: var(--guide-paper);
+  font-size: 15px;
+}
+
+.branches {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 40px;
+  text-align: center;
+}
+
+.branches::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  height: 24px;
+  border-inline-start: 1px solid var(--guide-rail);
+  content: "";
+}
+
+.branches li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 4px 0;
+}
+
+.branches li::before {
+  position: absolute;
+  inset-block-start: -16px;
+  inset-inline: 0;
+  border-top: 1px solid var(--guide-rail);
+  content: "";
+}
+
+.branches li:first-child::before {
+  inset-inline-start: 50%;
+}
+
+.branches li:last-child::before {
+  inset-inline-end: 50%;
+}
+
+.branchNode {
+  position: absolute;
+  inset-block: -16px 100%;
+  inset-inline-start: 50%;
+  border-inline-start: 1px solid var(--guide-rail);
+}
+
+.branchNode::after {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-start: -4px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--guide-ink);
+  border-radius: 50%;
+  background: var(--guide-surface);
+  content: "";
+}
+
+.branches code {
+  color: var(--guide-ink);
+  font-size: clamp(11px, 1.25vw, 15px);
+}
+
+.agent {
+  color: var(--guide-secondary);
+  font-size: 14px;
+}
+
+.diagramCaption {
+  border-top: 1px solid var(--guide-line);
+}
+
+.diagramLink {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 0 0 var(--guide-panel-radius) var(--guide-panel-radius);
+  color: var(--guide-secondary);
+  font-size: 15px;
+}
+
+.diagramLink svg {
+  flex: none;
+  color: var(--guide-ink);
+}
+
+.diagramLink:hover {
+  background: var(--guide-hover);
+}
+
+.section,
+.splitSection,
+.home > :global(.faq-section) {
+  padding-block: var(--section-padding);
+  border-top: 1px solid var(--guide-line);
+}
+
+.hero + .section {
+  padding-block-start: 32px;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 20px;
+}
+
+.startList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.startList li {
+  display: flex;
+}
+
+.startLink {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 8px 12px;
+  padding: 24px;
+  border: 1px solid var(--guide-line);
+  border-radius: var(--guide-panel-radius);
+  transition:
+    background-color var(--guide-transition),
+    border-color var(--guide-transition);
+}
+
+.startLink:hover {
+  border-color: var(--guide-rail);
+  background: var(--guide-surface);
+}
+
+.startIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: var(--guide-control-radius);
+  background: var(--guide-surface);
+}
+
+.startArrow {
+  align-self: start;
+  color: var(--guide-muted);
+}
+
+.startLink h3 {
+  grid-column: 1 / -1;
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.startLink p {
+  grid-column: 1 / -1;
+  color: var(--guide-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.splitSection,
+.home > :global(.faq-section) {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: clamp(20px, 5vw, 64px);
+}
+
+.sectionCopy,
+.featuredPost {
+  max-width: 64ch;
+  color: var(--guide-secondary);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.sectionCopy > p + p {
+  margin-top: 12px;
+}
+
+.sectionCopy > a,
+.trustLinks {
+  margin-top: 12px;
+}
+
+.trustLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+}
+
+.scenarios a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--guide-line);
+  transition: background-color var(--guide-transition);
+}
+
+.scenarios a:hover {
+  background: var(--guide-surface);
+}
+
+.scenarios a > span {
+  display: grid;
+  gap: 4px;
+}
+
+.scenarios strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.scenarios span span {
+  color: var(--guide-secondary);
+  font-size: 15px;
+}
+
+.featuredPost time {
+  color: var(--guide-muted);
+  font-size: 14px;
+}
+
+.featuredPost h3 {
+  margin-block: 4px 8px;
+  color: var(--guide-ink);
+  font-size: clamp(22px, 2.8vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.featuredPost h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home > :global(.faq-section) {
+  margin: 0;
+}
+
+.home > :global(.faq-section) > h2 {
+  margin: 0;
+  font-size: var(--guide-heading-size);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+@media (max-width: 760px) {
+  .hero,
+  .splitSection,
+  .home > :global(.faq-section),
+  .startList,
+  .scenarios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero h1 {
+    font-size: clamp(44px, 10.5vw, 68px);
+  }
+
+  .hero {
+    gap: 24px;
+    padding-block: 36px;
+  }
+
+  .startLink {
+    padding: 16px;
+  }
+
+  .startIcon {
+    margin-bottom: 4px;
+  }
+
+  .diagram {
+    padding: 24px 8px;
+  }
+}

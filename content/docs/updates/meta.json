@@ -1,4 +1,5 @@
 {
   "title": "Обновления",
+  "icon": "History",
   "pages": ["index", "features", "documentation", "releases"]
 }

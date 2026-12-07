@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { blogPosts, formatBlogDate } from "@/lib/blog";
@@ -27,13 +27,13 @@ export const metadata: Metadata = {
 
 export default function BlogPage() {
   return (
-    <main className={`home-shell ${styles.index}`}>
+    <main className={`guide-shell ${styles.index}`}>
       <header className={styles.masthead}>
-        <h1 className={styles.title}>Блог</h1>
+        <h1 className="guide-title">Блог</h1>
         <p>{description}</p>
       </header>
       <ul className={styles.posts}>
-        {blogPosts.map((post) => {
+        {blogPosts.map((post, index) => {
           const titleId = `post-${post.slugs[0]}`;
 
           return (
@@ -44,6 +44,9 @@ export default function BlogPage() {
                 aria-labelledby={titleId}
               >
                 <div className={styles.postMeta}>
+                  {index === 0 && (
+                    <span className={styles.latest}>Свежая статья</span>
+                  )}
                   <time dateTime={post.data.publishedAt}>
                     {formatBlogDate(post.data.publishedAt)}
                   </time>
@@ -53,7 +56,7 @@ export default function BlogPage() {
                   <h2 id={titleId}>{post.data.title}</h2>
                   <p>{post.data.description}</p>
                 </div>
-                <ArrowUpRight aria-hidden="true" size={27} />
+                <ArrowRight aria-hidden="true" size={18} strokeWidth={1.5} />
               </Link>
             </li>
           );

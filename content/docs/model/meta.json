@@ -1,5 +1,6 @@
 {
   "title": "Модель Orca",
+  "icon": "GitBranch",
   "pages": [
     "agents-sessions",
     "quick-open",

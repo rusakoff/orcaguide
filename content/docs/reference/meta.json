@@ -1,5 +1,6 @@
 {
   "title": "Справочник",
+  "icon": "BookOpen",
   "pages": [
     "activity",
     "first-session",

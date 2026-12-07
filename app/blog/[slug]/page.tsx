@@ -49,7 +49,7 @@ export default async function BlogPostPage({
   const url = new URL(post.url, siteUrl).toString();
 
   return (
-    <main className={`home-shell ${styles.articleShell}`}>
+    <main className={`guide-shell ${styles.articleShell}`}>
       <StructuredData
         data={[
           organizationJsonLd,
@@ -68,8 +68,8 @@ export default async function BlogPostPage({
           },
         ]}
       />
-      <Link href={blogRoute} className={styles.backLink}>
-        <ArrowLeft aria-hidden="true" size={16} />
+      <Link href={blogRoute} className="guide-text-link">
+        <ArrowLeft aria-hidden="true" size={18} strokeWidth={1.5} />
         Все статьи
       </Link>
       <article>
@@ -78,11 +78,11 @@ export default async function BlogPostPage({
             <span className={styles.rubric}>{rubric}</span>
             <time dateTime={publishedAt}>{formatBlogDate(publishedAt)}</time>
           </div>
-          <h1 className={styles.title}>{title}</h1>
+          <h1 className="guide-title">{title}</h1>
           <p>{description}</p>
           <Link href={editorialUrl}>{editorialName}</Link>
         </header>
-        <DocsBody className={styles.body}>
+        <DocsBody className="guide-reading">
           <MDX components={getMDXComponents()} />
         </DocsBody>
       </article>

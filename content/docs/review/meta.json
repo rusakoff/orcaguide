@@ -1,5 +1,6 @@
 {
   "title": "Ревью и отправка кода",
+  "icon": "GitPullRequest",
   "pages": [
     "annotate-ai-diff",
     "attribution",

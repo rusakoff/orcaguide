@@ -1,4 +1,5 @@
 {
   "title": "Боты Orca",
+  "icon": "MessagesSquare",
   "pages": ["index", "connectors", "security", "import", "use-cases"]
 }

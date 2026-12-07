@@ -1,4 +1,5 @@
 {
   "title": "Редактирование в Orca",
+  "icon": "FilePenLine",
   "pages": ["file-explorer", "markdown", "monaco", "viewers", "artifacts"]
 }

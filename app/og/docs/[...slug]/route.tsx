@@ -1,7 +1,6 @@
-import { generate as DefaultImage } from "fumadocs-ui/og";
 import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
-import { appName } from "@/lib/shared";
+import { GuideSocialCard } from "@/components/guide-social-card";
 import { getPageImageUrl, source } from "@/lib/source";
 
 export const revalidate = false;
@@ -15,10 +14,9 @@ export async function GET(
   if (!page) notFound();
 
   return new ImageResponse(
-    <DefaultImage
+    <GuideSocialCard
       title={page.data.title}
       description={page.data.description}
-      site={appName}
     />,
     {
       width: 1200,

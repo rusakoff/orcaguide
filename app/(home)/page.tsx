@@ -1,232 +1,270 @@
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Bot,
+  Download,
   GitBranch,
-  Languages,
-  MessageCircle,
-  Route,
-  ShieldCheck,
-  TerminalSquare,
+  GitPullRequest,
+  Play,
+  SquareTerminal,
 } from "lucide-react";
 import Link from "next/link";
 import { FaqSection } from "@/components/faq-section";
-import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
+import { blogPosts, formatBlogDate } from "@/lib/blog";
 import { getFaqs } from "@/lib/faqs";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import styles from "./home.module.css";
+
+const gettingStarted = [
+  {
+    href: "/docs/chto-takoe-orca",
+    title: "Знакомство с Orca",
+    description: "Что умеет среда разработки и как в ней работают агенты.",
+    icon: BookOpen,
+  },
+  {
+    href: "/docs/reference/install",
+    title: "Установка",
+    description: "Версии для macOS, Windows и Linux. Каналы обновлений.",
+    icon: Download,
+  },
+  {
+    href: "/docs/reference/first-session",
+    title: "Первая сессия",
+    description: "Запустите трёх агентов и сравните их изменения.",
+    icon: Play,
+  },
+];
+
+const scenarios = [
+  {
+    title: "Агенты",
+    description: "Claude Code, Codex и Cursor CLI",
+    href: "/docs/agents/supported",
+    icon: Bot,
+  },
+  {
+    title: "Рабочие деревья",
+    description: "Отдельный worktree для каждой задачи",
+    href: "/docs/model/worktrees",
+    icon: GitBranch,
+  },
+  {
+    title: "Проверка кода",
+    description: "Diff, комментарии и pull request",
+    href: "/docs/review/diff-viewer",
+    icon: GitPullRequest,
+  },
+  {
+    title: "Команды и автоматизация",
+    description: "Работа с Orca из терминала",
+    href: "/docs/cli/overview",
+    icon: SquareTerminal,
+  },
+];
+
+const worktrees = [
+  { branch: "fix/login", agent: "Codex" },
+  { branch: "docs/setup", agent: "Claude Code" },
+  { branch: "test/api", agent: "Cursor CLI" },
+];
 
 export default function HomePage() {
   const faqItems = getFaqs("/");
+  const [latestPost] = blogPosts;
 
   return (
-    <>
+    <main className={`guide-shell ${styles.home}`}>
       <StructuredData data={[organizationJsonLd, websiteJsonLd]} />
-      <SiteHeader />
 
-      <main className="home-shell">
-        <section className="hero">
-          <div className="eyebrow">НЕЗАВИСИМАЯ БАЗА ЗНАНИЙ · RU</div>
-          <div className="hero-grid">
-            <div>
-              <p className="kicker">ORCA GUIDE / СООБЩЕСТВО</p>
-              <h1>
-                Среда для тех,
-                <br />
-                <em>кто работает</em>
-                <br />
-                вместе с агентами.
-              </h1>
-              <p className="hero-copy">
-                Документация Orca ADE на русском языке. В ней есть установка,
-                работа с ИИ-агентами и git worktree, боты, удалённые хосты,
-                справочник CLI и проверка кода.
-              </p>
-              <div className="hero-actions">
-                <Link className="primary-link" href="/docs">
-                  <BookOpen size={18} aria-hidden="true" />
-                  Открыть базу
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </Link>
-                <Link className="quiet-link" href="/docs/updates">
-                  Что нового в Orca
-                </Link>
-              </div>
-            </div>
-            <aside className="mission-card">
-              <span className="card-index">01 / ЗАЧЕМ ЭТО</span>
-              <p>
-                Неофициальная документация для разработчиков, которые запускают
-                несколько агентов и проверяют их изменения перед коммитом.
-              </p>
-              <div className="card-rule" />
-              <span>
-                Мы указываем первоисточник, дату обновления и ответственного
-                редактора для каждого материала.
-              </span>
-            </aside>
+      <section className={styles.hero} aria-labelledby="home-title">
+        <div>
+          <p className="guide-label">Независимая документация</p>
+          <h1 className="guide-title" id="home-title">
+            Руководство <br />
+            по Orca ADE
+          </h1>
+          <p className={styles.heroCopy}>
+            Документация на русском языке. Установите Orca, запустите ИИ-агентов
+            в отдельных git worktree и проверьте их изменения.
+          </p>
+          <div className={styles.heroActions}>
+            <Link className="guide-button guide-button-primary" href="/docs">
+              Документация
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link className="guide-text-link" href="/docs/updates">
+              Что нового
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-        </section>
+        </div>
 
-        <section className="answer-section" aria-labelledby="what-is-orca">
-          <p className="kicker">КОРОТКИЙ ОТВЕТ</p>
-          <h2 id="what-is-orca">Что такое Orca ADE?</h2>
+        <figure className={styles.workflow}>
+          <div className={styles.diagram}>
+            <div className={styles.diagramRoot}>
+              <GitBranch size={16} aria-hidden="true" /> <code>main</code>
+            </div>
+            <ul
+              className={styles.branches}
+              aria-label="Пример рабочих деревьев"
+            >
+              {worktrees.map(({ branch, agent }) => (
+                <li key={branch}>
+                  <span className={styles.branchNode} aria-hidden="true" />
+                  <code>{branch}</code>
+                  <span className={styles.agent}>{agent}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figcaption className={styles.diagramCaption}>
+            <Link
+              href="/docs/model/worktrees"
+              aria-label="Как устроены worktree"
+              className={styles.diagramLink}
+            >
+              Один репозиторий, три worktree
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section className={styles.section} aria-labelledby="essentials">
+        <div className={styles.sectionHeader}>
+          <h2 className="guide-heading" id="essentials">
+            Главное
+          </h2>
+          <Link className="guide-text-link" href="/docs">
+            Все разделы <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        <ul className={styles.startList}>
+          {gettingStarted.map(({ href, title, description, icon: Icon }) => (
+            <li key={href}>
+              <Link className={styles.startLink} href={href}>
+                <span className={styles.startIcon}>
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <ArrowUpRight
+                  className={styles.startArrow}
+                  size={18}
+                  aria-hidden="true"
+                />
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.splitSection} aria-labelledby="what-is-orca">
+        <h2 className="guide-heading" id="what-is-orca">
+          Что такое Orca ADE?
+        </h2>
+        <div className={styles.sectionCopy}>
           <p>
             Orca объединяет в настольном приложении несколько консольных
-            ИИ-агентов. Для каждой задачи она создаёт отдельный git worktree,
-            открывает терминал агента, браузер и просмотр изменений.
-            Изолированные worktree не дают Claude Code, Codex, Cursor CLI и
-            другим агентам перезаписывать файлы друг друга. Разработчик
-            сравнивает результаты, комментирует строки diff, запускает проверки
-            и отправляет выбранную ветку в pull request. Orca не является
-            моделью и не заменяет Git. Она собирает уже используемые инструменты
-            в одном приложении.
+            ИИ-агентов. Для каждой задачи она создаёт отдельное рабочее дерево
+            Git, открывает терминал агента, браузер и просмотр изменений.
           </p>
-          <Link href="/docs/chto-takoe-orca">
-            Подробное объяснение и ограничения Orca
-            <ArrowUpRight size={16} aria-hidden="true" />
+          <p>
+            Агенты работают изолированно. Разработчик сравнивает результаты,
+            комментирует строки diff, запускает проверки и отправляет выбранную
+            ветку в pull request.
+          </p>
+          <Link className="guide-text-link" href="/docs/chto-takoe-orca">
+            Возможности и ограничения Orca
+            <ArrowRight size={16} aria-hidden="true" />
           </Link>
-        </section>
+        </div>
+      </section>
 
-        <section className="routes-section">
-          <div className="section-label">
-            <Route size={16} aria-hidden="true" /> НАЧАТЬ ОТСЮДА
-          </div>
-          <div className="route-grid">
-            <Link href="/docs/chto-takoe-orca" className="route-card">
-              <span>01</span>
-              <h2>Что такое Orca?</h2>
-              <p>Возможности ADE, worktree, агенты и границы продукта.</p>
-              <ArrowUpRight aria-hidden="true" />
-            </Link>
-            <Link href="/docs/reference/install" className="route-card">
-              <span>02</span>
-              <h2>Установка</h2>
-              <p>macOS, Windows, Linux, каналы обновлений и первый запуск.</p>
-              <ArrowUpRight aria-hidden="true" />
-            </Link>
-            <Link href="/docs/reference/first-session" className="route-card">
-              <span>03</span>
-              <h2>Первая сессия</h2>
-              <p>Как запустить трёх агентов и сравнить их результаты.</p>
-              <ArrowUpRight aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
+      <section className={styles.section} aria-labelledby="choose-route">
+        <div className={styles.sectionHeader}>
+          <h2 className="guide-heading" id="choose-route">
+            Рабочие сценарии
+          </h2>
+        </div>
+        <ul className={styles.scenarios}>
+          {scenarios.map(({ title, description, href, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href}>
+                <Icon size={18} aria-hidden="true" />
+                <span>
+                  <strong>{title}</strong>
+                  <span>{description}</span>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section className="audience-section" aria-labelledby="choose-route">
+      {latestPost && (
+        <section className={styles.splitSection} aria-labelledby="from-blog">
           <div>
-            <p className="kicker">ВЫБЕРИТЕ СЦЕНАРИЙ</p>
-            <h2 id="choose-route">С чего начать</h2>
-          </div>
-          <div className="audience-grid">
-            <article>
-              <Bot aria-hidden="true" />
-              <h3>Работа с агентами</h3>
-              <p>
-                Подключите Claude Code, Codex или Cursor CLI, следите за
-                состоянием сессий и сравнивайте решения в изолированных ветках.
-              </p>
-              <Link href="/docs/agents/supported">Выбрать агента</Link>
-            </article>
-            <article>
-              <GitBranch aria-hidden="true" />
-              <h3>Worktree и ревью</h3>
-              <p>
-                Разделяйте задачи, проверяйте diff построчно, оставляйте агенту
-                комментарии и отправляйте только проверенный результат.
-              </p>
-              <Link href="/docs/model/worktrees">Понять модель Orca</Link>
-            </article>
-            <article>
-              <TerminalSquare aria-hidden="true" />
-              <h3>CLI и автоматизация</h3>
-              <p>
-                Управляйте worktree, браузером и несколькими агентами из
-                терминала, навыков и повторяемых автоматизаций.
-              </p>
-              <Link href="/docs/cli/overview">Открыть руководство CLI</Link>
-            </article>
-          </div>
-        </section>
-
-        <section className="principles">
-          <div>
-            <p className="kicker">КАК УСТРОЕНА БАЗА</p>
-            <h2>
-              Как мы работаем
-              <br />с переводами
+            <h2 className="guide-heading" id="from-blog">
+              Из блога
             </h2>
+            <Link className="guide-text-link" href="/blog">
+              Все статьи <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-          <div className="principle-list">
-            <p>
-              <Languages size={20} aria-hidden="true" />
-              <b>Источник рядом</b>
-              <span>
-                У импортированной статьи есть ссылка на официальную версию,
-                чтобы проверить формулировку и актуальное поведение.
-              </span>
-            </p>
-            <p>
-              <ShieldCheck size={20} aria-hidden="true" />
-              <b>Ответственность</b>
-              <span>
-                На странице видны редактор и дата обновления. Политика проекта
-                объясняет, как исправляются ошибки и отделяется опыт сообщества.
-              </span>
-            </p>
-            <p>
-              <MessageCircle size={20} aria-hidden="true" />
-              <b>Практический контекст</b>
-              <span>
-                Локальные заметки дополняют перевод проверенными примерами, но
-                не выдаются за официальную позицию команды Orca.
-              </span>
-            </p>
+          <div className={styles.featuredPost}>
+            <time dateTime={latestPost.data.publishedAt}>
+              {formatBlogDate(latestPost.data.publishedAt)}
+            </time>
+            <h3>
+              <Link href={latestPost.url}>{latestPost.data.title}</Link>
+            </h3>
+            <p>{latestPost.data.description}</p>
           </div>
         </section>
+      )}
 
-        <FaqSection path="/" items={faqItems} />
-
-        <section
-          className="trust-section"
-          aria-labelledby="independent-project"
-        >
-          <div>
-            <p className="kicker">ПРОЗРАЧНОСТЬ</p>
-            <h2 id="independent-project">Кто выпускает Orca Guide</h2>
-          </div>
-          <div>
-            <p>
-              Orca Guide не связан с разработчиками Orca и не заменяет
-              официальную документацию. Названия продуктов и исходные материалы
-              принадлежат их владельцам. Репозиторий базы открыт: исправление
-              можно предложить через GitHub, а спорную информацию сверить по
-              ссылке на источник.
-            </p>
-            <div className="trust-links">
-              <Link href="/docs/community/about">О проекте и контакты</Link>
-              <Link href="/docs/community/editorial-policy">
+      <section className={styles.splitSection} aria-labelledby="editorial">
+        <h2 className="guide-heading" id="editorial">
+          О проекте
+        </h2>
+        <div className={styles.sectionCopy}>
+          <p>
+            Orca Guide выпускает независимая редакция. В переводах мы указываем
+            первоисточник, редактора и дату обновления. Проверенные примеры
+            сообщества дополняют документацию.
+          </p>
+          <ul className={styles.trustLinks}>
+            <li>
+              <Link className="guide-text-link" href="/docs/community/about">
+                Редакция и контакты
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="guide-text-link"
+                href="/docs/community/editorial-policy"
+              >
                 Редакционная политика
               </Link>
-              <Link href="/docs/community/how-to-contribute">
+            </li>
+            <li>
+              <Link
+                className="guide-text-link"
+                href="/docs/community/how-to-contribute"
+              >
                 Предложить исправление
               </Link>
-            </div>
-          </div>
-        </section>
+            </li>
+          </ul>
+        </div>
+      </section>
 
-        <footer className="home-footer">
-          <span>ORCA GUIDE / LOCAL FIRST</span>
-          <nav aria-label="Правовая информация">
-            <Link href="/privacy">Политика конфиденциальности</Link>
-            <Link href="/terms">Условия использования</Link>
-            <a href="https://github.com/stablyai/orca">
-              <GitBranch size={15} aria-hidden="true" /> Официальный проект Orca
-            </a>
-          </nav>
-        </footer>
-      </main>
-    </>
+      <FaqSection path="/" items={faqItems} />
+    </main>
   );
 }

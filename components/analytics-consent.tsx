@@ -77,11 +77,15 @@ export function AnalyticsConsent() {
             </p>
           </div>
           <div className="consent-actions">
-            <button type="button" onClick={() => savePreference("declined")}>
+            <button
+              className="guide-button"
+              type="button"
+              onClick={() => savePreference("declined")}
+            >
               Отклонить
             </button>
             <button
-              className="consent-accept"
+              className="guide-button guide-button-primary"
               type="button"
               onClick={() => savePreference("accepted")}
             >
@@ -105,7 +109,7 @@ export function CookieSettingsButton() {
   }
 
   return (
-    <button className="legal-action" type="button" onClick={resetPreference}>
+    <button className="guide-button" type="button" onClick={resetPreference}>
       Изменить выбор cookies
     </button>
   );

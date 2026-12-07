@@ -51,8 +51,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
           getBreadcrumbJsonLd(page),
         ]}
       />
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">
+      <DocsTitle className="guide-doc-title">{page.data.title}</DocsTitle>
+      <DocsDescription className="guide-doc-description">
         {page.data.description}
       </DocsDescription>
       <section className="article-meta" aria-label="Сведения о материале">
@@ -93,14 +93,14 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
           </a>
         ) : null}
       </section>
-      <div className="flex flex-row gap-2 items-center border-b pb-6">
+      <div className="guide-doc-actions">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
           markdownUrl={markdownUrl}
           githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${page.path}`}
         />
       </div>
-      <DocsBody>
+      <DocsBody className="guide-reading">
         <MDX
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths

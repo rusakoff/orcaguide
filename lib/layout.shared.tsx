@@ -1,24 +1,17 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { appName, blogRoute, docsRoute, gitConfig } from "./shared";
+import { docsRoute } from "./shared";
 
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: appName,
+      title: "Разделы документации",
+      url: docsRoute,
     },
     themeSwitch: {
       enabled: false,
     },
-    links: [
-      {
-        text: "Документация",
-        url: docsRoute,
-      },
-      {
-        text: "Блог",
-        url: blogRoute,
-      },
-    ],
-    githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
+    searchToggle: {
+      enabled: false,
+    },
   };
 }
