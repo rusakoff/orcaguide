@@ -3,6 +3,7 @@ export const siteUrl = "https://orcaguide.ru";
 export const siteDescription =
   "Документация Orca ADE на русском языке: установка, ИИ-агенты, git worktree, CLI и проверка кода.";
 export const docsRoute = "/docs";
+export const blogRoute = "/blog";
 export const docsImageRoute = "/og/docs";
 export const docsContentRoute = "/llms.mdx/docs";
 export const editorialName = "Редакция Orca Guide";

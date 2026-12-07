@@ -330,6 +330,11 @@ html > body[data-scroll-locked] {
   font-size: 13px;
 }
 
+.home-header nav a:hover,
+.home-header nav a[aria-current] {
+  color: var(--fd-primary);
+}
+
 .answer-section {
   padding: 56px 0;
   border-top: 1px solid #41433e;
@@ -789,7 +794,7 @@ html > body[data-scroll-locked] {
     padding: 0 8px;
   }
 
-  .home-header nav a:nth-child(2) {
+  .home-header nav a[href="/docs/updates"] {
     display: none;
   }
 
@@ -852,5 +857,23 @@ html > body[data-scroll-locked] {
   .consent-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 460px) {
+  .home-header {
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 0;
+  }
+
+  .home-header nav {
+    flex-wrap: wrap;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+
+  .home-header nav a {
+    padding: 0;
   }
 }

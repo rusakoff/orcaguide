@@ -11,10 +11,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { FaqSection } from "@/components/faq-section";
+import { SiteHeader } from "@/components/site-header";
 import { StructuredData } from "@/components/structured-data";
 import { getFaqs } from "@/lib/faqs";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
-import { repositoryUrl } from "@/lib/shared";
 
 export default function HomePage() {
   const faqItems = getFaqs("/");
@@ -22,17 +22,7 @@ export default function HomePage() {
   return (
     <>
       <StructuredData data={[organizationJsonLd, websiteJsonLd]} />
-      <header className="home-header">
-        <Link className="home-brand" href="/" aria-label="Главная Orca Guide">
-          ORCA GUIDE
-        </Link>
-        <nav aria-label="Основная навигация">
-          <Link href="/docs">Документация</Link>
-          <Link href="/docs/updates">Обновления</Link>
-          <Link href="/docs/community/about">О проекте</Link>
-          <a href={repositoryUrl}>GitHub</a>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="home-shell">
         <section className="hero">

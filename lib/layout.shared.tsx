@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { appName, gitConfig } from "./shared";
+import { appName, blogRoute, docsRoute, gitConfig } from "./shared";
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -12,7 +12,11 @@ export function baseOptions(): BaseLayoutProps {
     links: [
       {
         text: "Документация",
-        url: "/docs",
+        url: docsRoute,
+      },
+      {
+        text: "Блог",
+        url: blogRoute,
       },
     ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
