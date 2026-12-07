@@ -23,7 +23,12 @@ import {
   organizationJsonLd,
 } from "@/lib/seo";
 import { editorialName, editorialUrl, gitConfig, siteUrl } from "@/lib/shared";
-import { getPageImageUrl, getPageMarkdownUrl, source } from "@/lib/source";
+import {
+  getPageImageUrl,
+  getPageMarkdownUrl,
+  getPageModifiedAt,
+  source,
+} from "@/lib/source";
 
 export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   const params = await props.params;
@@ -35,7 +40,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   const sourceUrl = getOfficialSourceUrl(page);
   const relatedPages = getRelatedPages(page);
   const faqItems = getFaqs(page.url);
-  const dateModified = page.data.lastModified ?? new Date();
+  const dateModified = getPageModifiedAt(page);
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
@@ -69,6 +74,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
                 day: "numeric",
                 month: "long",
                 year: "numeric",
+                timeZone: "UTC",
               }).format(dateModified)}
             </time>
           </span>
@@ -101,7 +107,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
             a: createRelativeLink(source, page),
           })}
         />
-        <FaqSection path={page.url} items={faqItems} />
+        {faqItems.length > 0 && <FaqSection path={page.url} items={faqItems} />}
         <section
           className="related-pages"
           aria-labelledby="related-pages-title"

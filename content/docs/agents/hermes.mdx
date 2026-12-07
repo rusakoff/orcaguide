@@ -1,0 +1,20 @@
+---
+title: "Hermes Agent в Orca"
+description: "Подключите провайдера Hermes и запустите чат через ACP на поддерживаемом хосте."
+source: "https://orca.dev/docs/agents/hermes"
+verifiedAt: "2026-12-07"
+---
+
+Установите Hermes на машине, где находится workspace. Команда `hermes model` позволяет выбрать провайдера и выполнить вход. Для Chat UI документация требует Hermes **0.23.0** или новее. Проверить доступность можно командами `hermes acp --version` и `hermes acp --check`.
+
+## Запустить чат
+
+В **Settings → Agents** выберите **Chat** в строке Hermes или откройте **Hermes → Launch chat** из меню новой вкладки. Orca показывает модели, которые сообщает текущий провайдер Hermes. Для разрешений доступны подтверждение действий, разрешение правок внутри workspace и полный доступ. Для начала используйте **Ask for approval** и проверьте, как Hermes запрашивает подтверждения.
+
+Инструменты исполняются через gateway выбранного профиля. Если вы меняли переменные окружения, они попадут в инструменты после перезапуска gateway. Для [Remote Orca Server](/docs/reference/remote-servers) установите Hermes на сервере. Документация указывает, что Hermes Chat недоступен для обычных SSH-workspaces.
+
+## Официальные источники
+
+- [Orca Docs — Hermes Agent setup](https://orca.dev/docs/agents/hermes)
+- [Orca Docs — Chat UI](https://orca.dev/docs/agents/native-chat)
+- [Orca v1.4.263 — Hermes в Chat UI](https://github.com/stablyai/orca/releases/tag/v1.4.263)

@@ -10,6 +10,15 @@ export const source = loader({
   plugins: [lucideIconsPlugin()],
 });
 
+export function getPageModifiedAt(
+  page: (typeof source)["$inferPage"],
+  fallback = new Date(),
+) {
+  return page.data.verifiedAt
+    ? new Date(`${page.data.verifiedAt}T00:00:00.000Z`)
+    : (page.data.lastModified ?? fallback);
+}
+
 export function getPageImageUrl(page: (typeof source)["$inferPage"]) {
   const segments = [...page.slugs, "image.png"];
 

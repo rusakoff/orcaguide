@@ -6,7 +6,12 @@ import { defineConfig, defineDocs } from "fumadocs-mdx/config";
 export const docs = defineDocs({
   dir: "content/docs",
   docs: {
-    schema: pageSchema,
+    schema: pageSchema.extend({
+      source: pageSchema.shape.title.url().optional(),
+      verifiedAt: pageSchema.shape.title
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    }),
     lastModified: true,
     postprocess: {
       includeProcessedMarkdown: true,

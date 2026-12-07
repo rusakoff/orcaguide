@@ -1,0 +1,34 @@
+---
+title: "FAQ об Orca"
+description: "Короткие проверенные ответы о назначении Orca, агентах, Git и удалённой работе."
+source: "https://orca.dev/docs"
+verifiedAt: "2026-12-07"
+---
+
+## Orca — это AI-модель?
+
+Orca объединяет сторонних агентов в одном workspace. Для доступа к модели используйте предусмотренный агентом способ входа или ключ провайдера.
+
+## Нужен ли Git?
+
+Для ключевого сценария с изолированными задачами — да: Orca использует Git worktrees. Некоторые режимы позволяют открыть папку, но преимущества изоляции раскрываются в репозитории.
+
+## Можно ли пользоваться с Codex и Claude Code?
+
+Да. [Claude Code](/docs/agents/claude-code) и [Codex](/docs/agents/codex) можно использовать в терминале и в [Chat UI](/docs/agents/native-chat). Проверьте CLI и вход на машине, где они запускаются.
+
+## Работает ли Orca удалённо?
+
+Да. Сравните [SSH, Remote Orca Server и Cloud VM](/docs/reference/ways-to-run). На Windows можно выбрать [WSL 2](/docs/reference/wsl-hosts), а телефон подключить к desktop или [удалённому серверу](/docs/reference/mobile).
+
+## Есть ли интерфейс на русском?
+
+Да, [выбор русского языка](/docs/reference/language) появился в v1.4.244. Откройте **Settings → Appearance → Language**.
+
+## Как обновить Orca?
+
+В **Settings → General → Orca Updates** есть режимы **Check**, **Install** и **Off**. Смотрите [обзор релизов](/docs/updates), чтобы понять, что изменилось после вашей версии.
+
+## Официальные источники
+
+- [Orca Docs](https://orca.dev/docs)

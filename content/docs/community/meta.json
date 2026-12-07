@@ -1,4 +1,10 @@
 {
   "title": "Сообщество",
-  "pages": ["about", "editorial-policy", "how-to-contribute"]
+  "pages": [
+    "about",
+    "editorial-policy",
+    "how-to-contribute",
+    "claude-code-codex-parallel",
+    "orca-vs-cursor"
+  ]
 }

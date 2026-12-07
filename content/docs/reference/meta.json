@@ -13,6 +13,19 @@
     "telemetry",
     "terminal",
     "troubleshooting",
-    "ways-to-run"
+    "ways-to-run",
+    "install-macos",
+    "install-windows",
+    "install-linux",
+    "language",
+    "wsl-hosts",
+    "cloud-vm",
+    "android-apk",
+    "mobile-workspaces",
+    "migrate-from-conductor",
+    "plugins",
+    "voice",
+    "managed-configuration",
+    "faq"
   ]
 }

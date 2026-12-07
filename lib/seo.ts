@@ -9,7 +9,7 @@ import {
   siteDescription,
   siteUrl,
 } from "./shared";
-import { source } from "./source";
+import { getPageModifiedAt, source } from "./source";
 
 type Page = (typeof source)["$inferPage"];
 
@@ -51,16 +51,18 @@ export const websiteJsonLd = {
 };
 
 export function getOfficialSourceUrl(page: Page) {
+  if (page.data.source) return page.data.source;
+
   const [section, ...rest] = page.slugs;
 
   if (!section) return null;
-  if (section === "chto-takoe-orca") return "https://www.onorca.dev/docs";
+  if (section === "chto-takoe-orca") return "https://orca.dev/docs";
   if (section === "community") return null;
   if (section === "reference") {
-    return `https://www.onorca.dev/docs/${rest.join("/")}`;
+    return `https://orca.dev/docs/${rest.join("/")}`;
   }
 
-  return `https://www.onorca.dev/docs/${[section, ...rest].join("/")}`;
+  return `https://orca.dev/docs/${[section, ...rest].join("/")}`;
 }
 
 export function getRelatedPages(page: Page, limit = 3) {
@@ -138,7 +140,7 @@ export function getBreadcrumbJsonLd(page: Page) {
 export function getArticleJsonLd(page: Page) {
   const url = new URL(page.url, siteUrl).toString();
   const sourceUrl = getOfficialSourceUrl(page);
-  const dateModified = (page.data.lastModified ?? new Date()).toISOString();
+  const dateModified = getPageModifiedAt(page).toISOString();
 
   return {
     "@type": page.url === "/docs" ? "WebPage" : "TechArticle",

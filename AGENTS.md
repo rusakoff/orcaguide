@@ -4,9 +4,9 @@
 
 This is a Next.js 16 documentation site built with Fumadocs and TypeScript. Application routes live in `app/`; the landing page is `app/(home)/page.tsx` and documentation routes are under `app/docs/`. Shared UI and source configuration live in `components/`, `lib/`, and `source.config.ts`.
 
-MDX content is the primary product. The introductory page lives at `content/docs/chto-takoe-orca.mdx`. Other official upstream pages live directly in these generated sections under `content/docs/`: `agents`, `browser`, `cli`, `editing`, `model`, `recipes`, `reference`, and `review`. There is no separate `content/docs/original/` directory. Each section's navigation order lives in its adjacent `meta.json`.
+MDX content is the primary product. The introductory page lives at `content/docs/chto-takoe-orca.mdx`. Russian reference pages live under `content/docs/` in `agents`, `bots`, `browser`, `cli`, `editing`, `model`, `recipes`, `reference`, and `review`. Release coverage lives in `updates`. There is no separate `content/docs/original/` directory. Each section's navigation order lives in its adjacent `meta.json`.
 
-Refresh the upstream corpus with `scripts/import-orca-docs.mjs`. Keep hand-written local material in `content/docs/community/`; the importer preserves that directory and `content/docs/index.mdx`. Global styling is in `app/global.css`; static files, if added, belong in `public/`.
+Fetch official snapshots with `scripts/import-orca-docs.mjs` and use them to review the Russian articles. Keep community guides in `content/docs/community/`. Global styling is in `app/global.css`; static files, if added, belong in `public/`.
 
 ## Build, Test, and Development Commands
 
@@ -16,7 +16,7 @@ Refresh the upstream corpus with `scripts/import-orca-docs.mjs`. Keep hand-writt
 - `npm run types:check` — generate Fumadocs types and run TypeScript checks.
 - `npm run lint` — check formatting and style with Biome.
 - `npm run format` — apply Biome formatting to the repository.
-- `npm run import:orca` — replace the generated thematic sections with the current public Orca documentation.
+- `npm run import:orca` — fetch a stable Orca documentation snapshot into `.orca-upstream/` for editorial review.
 
 There is no automated test suite yet. For content or routing changes, run `npm run types:check` and `npm run build`, then check the affected page at `http://localhost:3000/docs/...`.
 
@@ -26,9 +26,9 @@ Use TypeScript and React function components. Follow Biome's configured formatti
 
 ## Content Import and Configuration
 
-Do not make irreplaceable edits inside generated upstream sections: the next `npm run import:orca` removes and recreates them. Make repeatable import changes in `scripts/import-orca-docs.mjs`, and put persistent local articles in `content/docs/community/`.
+The importer writes source snapshots under `.orca-upstream/`. Update the published Russian articles in `content/docs/` after comparing them with a snapshot. Add the source URL and verification date using `source` and `verifiedAt` in frontmatter.
 
-The importer also regenerates `content/docs/meta.json` and every generated section's `meta.json`. When moving or removing imported pages, update links from `content/docs/index.mdx`, `app/(home)/page.tsx`, and any affected MDX pages. Preserve source links and translation-status notices. Keep secrets out of MDX, source files, and commits; configure external images through `next.config.mjs` only when needed.
+Add new articles to the appropriate `meta.json` and preserve existing public URLs. Keep secrets out of MDX, source files, and commits.
 
 ## Commit & Pull Request Guidelines
 

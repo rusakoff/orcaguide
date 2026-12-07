@@ -1,0 +1,22 @@
+---
+title: "Установка Orca на Windows"
+description: "Выберите установщик x64 или ARM64 и настройте агента на Windows либо в WSL 2."
+source: "https://orca.dev/docs/install#windows"
+verifiedAt: "2026-12-07"
+---
+
+На [официальной странице установки](https://orca.dev/docs/install) выберите установщик x64 или ARM64. Для Windows on Arm нативная сборка появилась в v1.4.282 и использует свой канал обновлений. Если архитектура неизвестна, посмотрите **Параметры Windows → Система → О системе → Тип системы**.
+
+## Первый запуск
+
+Установите Orca, затем добавьте папку проекта. В **Settings → Terminal** выберите PowerShell или CMD. Проверьте, где работает CLI агента и выполнен вход. Если команда только что появилась в PATH, перезапустите Orca и проверьте её в новом терминале.
+
+## Проекты в Linux на Windows
+
+С v1.4.292 хосты **WSL 2** включены по умолчанию. Добавьте дистрибутив и выберите его хостом проекта, если Git, терминалы и агент должны работать в Linux. Инструкция с переносом проекта и состоянием **Distro stopped** находится на странице [WSL 2 в Orca](/docs/reference/wsl-hosts).
+
+## Официальные источники
+
+- [Orca Docs — Install: Windows](https://orca.dev/docs/install#windows)
+- [Orca Docs — WSL Hosts](https://orca.dev/docs/wsl-hosts)
+- [Orca v1.4.282 — нативный ARM64](https://github.com/stablyai/orca/releases/tag/v1.4.282)

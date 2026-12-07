@@ -1,0 +1,21 @@
+---
+title: "Очистка workspaces, Resource Manager и checkpoints"
+description: "Сохраните полезные изменения, оцените занятое место и оставьте статус задачи в Orca."
+source: "https://orca.dev/docs/model/worktrees#automatic-workspace-cleanup"
+verifiedAt: "2026-12-07"
+---
+
+Перед удалением worktree откройте **Source Control** и проверьте незакоммиченные файлы и ветку. Если работа нужна, сохраните её коммитом или перенесите изменения. **Resource Manager** помогает найти закрытые задачи, старые терминалы и кандидатов на очистку. Порядок очистки и условия сохранения ветки зависят от состояния Git и настроек.
+
+С v1.4.291 **Workspace Cleanup** показывает освобождённое место. Автоматические правила очистки настраиваются по хосту и могут иметь исключения для проекта. В v1.4.293 Orca скрывает удаляемые worktrees больших репозиториев из списка сразу, а Git-операции заканчиваются в фоне. Если нужна уверенность, что checkout уже снят, проверьте итоговое состояние через `git worktree list`.
+
+## Оставить статус для следующего участника
+
+Через CLI Orca можно публиковать checkpoint-комментарии к workspace и менять статус карточки. Укажите результат, оставшийся вопрос и следующий шаг. В истории workspace такая запись сохраняет контекст, когда терминал закрывается или к задаче подключается коллега. Синтаксис команд зависит от установленной версии CLI, сверяйте его с официальной инструкцией.
+
+## Официальные источники
+
+- [Orca Docs — Automatic workspace cleanup](https://orca.dev/docs/model/worktrees#automatic-workspace-cleanup)
+- [Orca Docs — Workspace checkpoints](https://orca.dev/docs/cli/worktree-checkpoints)
+- [Orca v1.4.291 — статистика очистки](https://github.com/stablyai/orca/releases/tag/v1.4.291)
+- [Orca v1.4.293 — ускоренное удаление](https://github.com/stablyai/orca/releases/tag/v1.4.293)

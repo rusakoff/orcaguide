@@ -1,0 +1,24 @@
+---
+title: "DeepSeek Harness, Reasonix, MiniMax, Qoder и Qwen в Orca"
+description: "Выберите подходящий режим запуска и проверьте особенности свежих интеграций Orca."
+source: "https://orca.dev/docs/agents/supported"
+verifiedAt: "2026-12-07"
+---
+
+В **Settings → Agents** смотрите обнаружение CLI на выбранном хосте, а для структурированного чата — отдельный список Chat UI.
+
+- **DeepSeek Harness** использует официальный `dsh` для Chat UI и ботов. Для терминального режима документация перечисляет отдельную TUI-сборку.
+- **Reasonix** запускается как терминальный агент. Для установленного `reasonix` документация указывает Node.js 22 или новее.
+- **MiniMax Code** поддерживает MiniMax M4 с v1.4.292. Настройку счётчика использования ищите в **Settings → Integrations → MiniMax**.
+- **Qoder CLI CN** входит в поддержку Qoder CLI. Запуск и текущая история относятся к установленному варианту CLI.
+- **Qwen Code** определяется через `qwen`. Документация перечисляет Chat UI, ботов и supervised workers.
+
+Сначала проверьте версию и вход в обычном терминале на выбранной машине. Затем откройте небольшой worktree и проверьте запуск из Orca. Список [поддерживаемых агентов](/docs/agents/supported) помогает сравнить доступные режимы.
+
+## Официальные источники
+
+- [Orca Docs — Supported agents](https://orca.dev/docs/agents/supported)
+- [Orca Docs — Settings](https://orca.dev/docs/settings)
+- [Orca v1.4.288 — DeepSeek Harness](https://github.com/stablyai/orca/releases/tag/v1.4.288)
+- [Orca v1.4.290 — Reasonix](https://github.com/stablyai/orca/releases/tag/v1.4.290)
+- [Orca v1.4.292 — MiniMax Code и Qoder CLI CN](https://github.com/stablyai/orca/releases/tag/v1.4.292)

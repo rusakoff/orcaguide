@@ -1,0 +1,31 @@
+---
+title: "Что изменилось в официальной документации Orca"
+description: "Найдите новые разделы Orca Docs, их русскоязычные руководства и изменения, которые пока есть только в ветке main."
+source: "https://orca.dev/docs"
+verifiedAt: "2026-12-07"
+---
+
+С июля официальный указатель стал охватывать гораздо больше сценариев, чем установка, worktrees, CLI-агенты и SSH, с которых начиналась эта база знаний. Актуальная документация находится на **orca.dev/docs**. На 7 декабря редакция сверила справку с 72 статьями в исходниках документации для тега **v1.4.294**.
+
+| Что описано в актуальной справке | Где читать на русском |
+| --- | --- |
+| Chat UI, агенты, аккаунты, MCP, история, гибернация | [Каталог агентов](/docs/agents/supported), [чат](/docs/agents/native-chat), [MCP](/docs/agents/mcp-servers), [AI Vault](/docs/agents/session-history) |
+| Мультирепозиторные Task Folders, файлы настройки и секреты | [Multi-Repo Projects](/docs/model/multi-repo-projects), [orca.yaml](/docs/model/orca-yaml), [секреты](/docs/model/secrets-and-environment) |
+| Git-хостинги, трекеры задач и команды review | [Pull requests](/docs/review/github), [Jira и Linear](/docs/review/task-trackers), [проверка diff](/docs/review/diff-viewer) |
+| Боты, подключение внешних сервисов, импорт и права | [Первый бот](/docs/bots), [коннекторы](/docs/bots/connectors), [разрешения и импорт](/docs/bots/security) |
+| CLI, skills, автоматизации, Computer Use и checkpoints | [CLI Orca](/docs/cli/overview), [навыки](/docs/cli/skills), [расписания](/docs/cli/automations), [Computer Use](/docs/cli/computer-use), [checkpoints](/docs/model/workspace-cleanup) |
+| Встроенный браузер, редактор и терминалы | [Браузер](/docs/browser/overview), [Design Mode](/docs/browser/design-mode), [предпросмотры файлов](/docs/editing/viewers), [терминал](/docs/reference/terminal) |
+| WSL 2, Remote Orca Server, Cloud VM и мобильное приложение | [Варианты запуска](/docs/reference/ways-to-run), [Orca Mobile](/docs/reference/mobile), [установка Android](/docs/reference/android-apk) |
+| Плагины, миграция, MDM и телеметрия | [Плагины](/docs/reference/plugins), [переход с Conductor](/docs/reference/migrate-from-conductor), [MDM](/docs/reference/managed-configuration), [данные Orca](/docs/reference/telemetry) |
+
+## Документация ветки main
+
+В проверенном снимке `main` обновлены описания стартовой страницы, аккаунтов Antigravity и раскладки вкладок. Справочник CLI также описывает `orca linear view` для чтения сохранённых представлений Linear и настройку Linear для выбранного paired server. Код команд `linear view` найден в снимке `main` и ещё отсутствует в проверенном теге v1.4.294. Следите за [релизами](/docs/updates/releases) перед использованием этой команды в stable.
+
+Точный день, когда появился каждый раздел на публичном сайте, по доступным июльским материалам не установлен. Для версий появления функций используются заметки к релизам.
+
+## Официальные источники
+
+- [Orca Docs — актуальное оглавление](https://orca.dev/docs)
+- [Orca Docs в теге v1.4.294](https://github.com/stablyai/orca/tree/v1.4.294/docs/site/content/docs)
+- [Orca Docs — CLI reference в main](https://github.com/stablyai/orca/blob/e11a9dfb86019c3b7925dfbf183a028674f31a95/docs/site/content/docs/cli/reference.mdx)

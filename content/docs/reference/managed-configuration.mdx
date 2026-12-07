@@ -1,0 +1,19 @@
+---
+title: "Управляемые настройки Orca (MDM)"
+description: "Разверните политики входа и телеметрии на macOS, Windows или Linux."
+source: "https://orca.dev/docs/managed-configuration"
+verifiedAt: "2026-12-07"
+---
+
+Администраторы могут задать системную политику для Orca Desktop, `orcad` и CLI. В официальном справочнике описаны предпочтения macOS, ветка Windows Group Policy и Linux-файл в `/etc/orca/`. Для Orca Cloud готовые шаблоны доступны в **Settings → Enterprise → Device management**.
+
+## Что поддерживают политики
+
+`requireSignIn` и `allowedOrgIds` задают обязательный вход и список разрешённых организаций. `offlineGraceHours` задаёт период допустимой работы после предыдущей проверки входа. Для отделения настроек телеметрии используется `disableTelemetry`. Применяйте параметры в соответствии с официальной таблицей типов и расположений для своей ОС.
+
+Проверьте вход, CLI и сценарий вне сети на тестовой машине перед развёртыванием. Если обнаруженная системная политика повреждена или недоступна для чтения, Orca блокирует запуск до исправления. Состояние управляемого устройства проверяется отдельно от [личных настроек конфиденциальности](/docs/reference/telemetry).
+
+## Официальные источники
+
+- [Orca Docs — Managed Configuration](https://orca.dev/docs/managed-configuration)
+- [Orca Enterprise](https://orca.dev/enterprise)

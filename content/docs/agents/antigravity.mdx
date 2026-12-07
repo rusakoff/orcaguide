@@ -1,0 +1,23 @@
+---
+title: "Antigravity и Gemini CLI в Orca"
+description: "Запустите agy на нужном хосте и проверьте доступ к Gemini CLI после возвращения интеграции."
+source: "https://orca.dev/docs/agents/antigravity"
+verifiedAt: "2026-12-07"
+---
+
+Установите и авторизуйте `agy` на хосте проекта. В **Settings → Agents** строка Antigravity показывает, обнаружен ли CLI. Если Orca не находит его, проверьте запуск в обычном терминале и укажите полный путь в **Command**. Для WSL и удалённых машин используйте установку и вход на самом хосте.
+
+## Antigravity в Chat UI
+
+Для Chat UI проверьте строку Antigravity в настройках чата. При необходимости Orca предлагает установить его чат-runtime. В v1.4.288 в беседе появились карточки исполнителей и фоновых команд, исправление направления текущего хода и **Approve for me**. Список сохранённых входов и состояние лимитов открываются из [аккаунтов](/docs/agents/codex-hot-swap) и меню **Usage**.
+
+## Gemini CLI
+
+В v1.4.292 Orca вернула Gemini CLI как агент для терминала, Chat UI и ботов. В заметках к релизу перечислены **Gemini Code Assist Standard и Enterprise**, **Vertex AI** и платные API-ключи. Проверьте способ авторизации до запуска. В списке запуска проверьте имя CLI. Настройки `agy` относятся к Antigravity.
+
+## Официальные источники
+
+- [Orca Docs — Antigravity CLI setup](https://orca.dev/docs/agents/antigravity)
+- [Orca Docs — Antigravity accounts](https://orca.dev/docs/agents/antigravity-accounts)
+- [Orca v1.4.288 — Antigravity в Chat UI](https://github.com/stablyai/orca/releases/tag/v1.4.288)
+- [Orca v1.4.292 — возвращение Gemini CLI](https://github.com/stablyai/orca/releases/tag/v1.4.292)

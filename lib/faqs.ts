@@ -983,7 +983,7 @@ export const faqsByPath = {
   "/docs/reference/install": faq(
     [
       "На каких системах можно установить Orca?",
-      "Доступны сборки для macOS, Windows и Linux, а подходящий файл нужно выбирать под свою систему и архитектуру.",
+      "Для macOS доступны Apple Silicon и Intel, для Windows — x64 и ARM64, для Linux — AppImage, DEB и RPM в обеих архитектурах.",
     ],
     [
       "Нужно ли отдельно устанавливать Git?",
@@ -995,7 +995,7 @@ export const faqsByPath = {
     ],
     [
       "Как обновляется Orca?",
-      "Используйте встроенный механизм обновления или загрузите актуальную стабильную сборку для своей платформы.",
+      "В Settings → General → Orca Updates выберите Check, Install или Off. Пакеты DEB и RPM обновляются через пакетный менеджер.",
     ],
     [
       "Стоит ли устанавливать RC-сборку?",
@@ -1005,11 +1005,11 @@ export const faqsByPath = {
   "/docs/reference/mobile": faq(
     [
       "Для чего нужно мобильное приложение Orca?",
-      "Оно позволяет с телефона следить за агентами и выполнять доступные действия с worktree вдали от компьютера.",
+      "С телефона можно запускать агентов, отвечать в чате, редактировать текстовые файлы, создавать проекты и проверять Git на совместимом хосте.",
     ],
     [
       "Нужно ли оставлять настольную Orca запущенной?",
-      "Да. Мобильный клиент подключается к работающему окружению Orca, где находятся репозитории и агентские сессии.",
+      "Телефон подключается к работающей desktop Orca или к Remote Orca Server. Можно использовать Relay или прямое соединение.",
     ],
     [
       "Можно ли запускать агента с телефона?",
@@ -1021,7 +1021,7 @@ export const faqsByPath = {
     ],
     [
       "Заменяет ли мобильное приложение рабочий компьютер?",
-      "Нет. Оно подходит для наблюдения и коротких действий, а полноценная проверка кода удобнее на настольном экране.",
+      "Мобильный клиент редактирует текстовые файлы и показывает diff. Состояние сессий и запуск процессов остаются на связанном хосте.",
     ],
   ),
   "/docs/reference/notifications": faq(
@@ -1401,13 +1401,7 @@ export const faqsByPath = {
 } satisfies Record<string, readonly FaqItem[]>;
 
 export function getFaqs(path: string): readonly FaqItem[] {
-  const items = faqsByPath[path as keyof typeof faqsByPath];
-
-  if (!items) {
-    throw new Error(`Для страницы ${path} не подготовлен блок частых вопросов`);
-  }
-
-  return items;
+  return faqsByPath[path as keyof typeof faqsByPath] ?? [];
 }
 
 export function getFaqJsonLd(path: string, items: readonly FaqItem[]) {

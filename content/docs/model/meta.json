@@ -5,6 +5,10 @@
     "quick-open",
     "session-restore",
     "tabs-panes-splits",
-    "worktrees"
+    "worktrees",
+    "multi-repo-projects",
+    "orca-yaml",
+    "secrets-and-environment",
+    "workspace-cleanup"
   ]
 }

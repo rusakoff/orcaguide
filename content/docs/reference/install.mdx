@@ -1,55 +1,55 @@
 ---
-title: "Установка"
-description: "Загрузка Orca для macOS, Windows и Linux, обновления и RC-сборки."
+title: "Установка Orca"
+description: "Сборки для macOS, Windows и Linux, Homebrew и настройка канала обновлений."
+source: "https://orca.dev/docs/install"
+verifiedAt: "2026-12-07"
 ---
 
-Orca выпускается для macOS, Windows и Linux. Способ установки и доступные сборки зависят от операционной системы.
+На 7 декабря 2026 года стабильная версия для компьютеров — **v1.4.294**. Текущие сборки опубликованы на [странице загрузок Orca](https://orca.dev/download) и в [последнем стабильном релизе](https://github.com/stablyai/orca/releases/latest).
 
-Загрузка
---------
+## Загрузка
 
-* **macOS:** [Apple Silicon](https://github.com/stablyai/orca/releases/latest/download/orca-macos-arm64.dmg) или [Intel](https://github.com/stablyai/orca/releases/latest/download/orca-macos-x64.dmg).
-* **Windows:** [установщик](https://github.com/stablyai/orca/releases/latest/download/orca-windows-setup.exe).
-* **Linux:** [AppImage](https://github.com/stablyai/orca/releases/latest/download/orca-linux.AppImage) или [.deb](https://github.com/stablyai/orca/releases).
-* Старые версии: [GitHub Releases](https://github.com/stablyai/orca/releases).
+| Платформа | Пакеты |
+| --- | --- |
+| [macOS](/docs/reference/install-macos) | DMG для Apple Silicon или Intel, Homebrew cask |
+| [Windows](/docs/reference/install-windows) | Установщики x64 и ARM64 |
+| [Linux](/docs/reference/install-linux) | AppImage, DEB и RPM для x64 и ARM64 |
+| [Orca Mobile](/docs/reference/mobile) | App Store, Google Play или [официальный APK](/docs/reference/android-apk) |
+| [Удалённый сервер](/docs/reference/remote-servers) | Отдельный headless-архив для Linux x64 и ARM64 |
 
 ### Homebrew в macOS
 
-Стабильные выпуски публикуются как cask Homebrew:
-
-```
+```sh
 brew install --cask stablyai/orca/orca
+brew upgrade --cask stablyai/orca/orca
 ```
 
-Команда `brew upgrade --cask orca` устанавливает новую стабильную сборку. Для RC используйте GitHub Releases или проверку обновлений внутри приложения.
+Используйте полное имя cask. Короткое `orca` относится к другому пакету.
 
-Первый запуск
--------------
+## Первый запуск
 
-Orca запросит доступ к домашнему каталогу для добавления репозиториев, предложит импортировать `~/.claude`, `~/.codex` и настройки Ghostty, затем откроет экран добавления первого репозитория.
+Orca предлагает доступ к домашней папке для добавления репозиториев и импорт локальных настроек Claude Code, Codex и Ghostty. Добавьте Git-репозиторий, затем проверьте CLI агента на машине, где он будет работать. Дальше откройте [первую сессию](/docs/reference/first-session).
 
-Обновления
-----------
+## Обновления
 
-По умолчанию Orca автоматически обновляется по стабильному каналу. RC-сборки получают новые функции раньше и могут выходить ежедневно.
+В **Settings → General → Orca Updates** есть **Check**, **Install** и **Off**. По умолчанию для существующих установок используется **Check**. Для RC удерживайте **Shift** при нажатии **Check for Updates**. **Cmd** на macOS и **Ctrl** на Windows и Linux проверяют сборки perf. Обновления CLI агентов настраиваются отдельно в **Settings → Agents**.
 
-Постоянного переключателя RC нет. Удерживайте `Shift` при нажатии **Проверить обновления** в разделе [Настройки → Общие → Обновления](/docs/reference/settings), чтобы разово включить предварительные версии, либо скачайте сборку из GitHub Releases.
+Старые версии доступны в GitHub Releases. Перед сменой версии сохраните текущий diff и ознакомьтесь с [заметками к релизу](/docs/updates/releases).
 
-Если обновление не подходит
-
-Старые версии доступны на странице выпусков. Возврат к ним не приводит к принудительному откату данных worktree.
-
-Особенности платформ
---------------------
+## Особенности платформ
 
 ### macOS
 
-Приложение подписано и нотариально заверено. При первом запуске macOS может запросить подтверждение, что нормально для Electron.
+Требуется macOS 13.4 или новее. Для Apple Silicon и Intel предусмотрены разные DMG.
 
 ### Windows
 
-PowerShell или CMD выбирается в разделе [Настройки → Терминал](/docs/reference/settings). Большинству пользователей подойдёт PowerShell.
+При Windows on Arm выбирайте нативный ARM64 installer. Для проекта в Linux-среде настройте [хост WSL 2](/docs/reference/wsl-hosts).
 
 ### Linux
 
-Доступны сборки AppImage и `.deb`; подробности приведены на странице выпусков.
+AppImage может обновляться из Orca. DEB и RPM обновляются через пакетный менеджер. Во внешнем shell используйте `orca-ide`. В терминале Orca доступна команда `orca`.
+
+## Официальные источники
+
+- [Orca v1.4.294](https://github.com/stablyai/orca/releases/tag/v1.4.294)

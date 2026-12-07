@@ -11,6 +11,13 @@
     "hooks-memory",
     "session-history",
     "supported",
-    "usage-tracking"
+    "usage-tracking",
+    "native-chat",
+    "mcp-servers",
+    "antigravity",
+    "antigravity-accounts",
+    "copilot",
+    "hermes",
+    "new-clis"
   ]
 }

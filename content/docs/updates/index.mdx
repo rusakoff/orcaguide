@@ -1,0 +1,41 @@
+---
+title: "Обновления Orca"
+description: "Что изменилось в Orca с 25 июля по 7 декабря 2026 года и как обновить desktop и сервер."
+source: "https://github.com/stablyai/orca/releases/tag/v1.4.294"
+verifiedAt: "2026-12-07"
+---
+
+На **7 декабря 2026 года** стабильная desktop-версия Orca — **v1.4.294**. В v1.4.294 завершили перевод desktop Orca на русский, добавили паузу для сохранённых аккаунтов, обновили оформление панелей и действие **Show newer** на страницах плагинов. За период с даты предыдущей редакции сайта, **25 июля 2026 года**, в GitHub вышел **121 стабильный релиз**. Все версии перечислены в [архиве релизов](/docs/updates/releases).
+
+## Главное в декабре
+
+| Изменение | Что теперь можно сделать |
+| --- | --- |
+| [Multi-Repo Projects](/docs/model/multi-repo-projects) | Открыть несколько репозиториев как один проект и посмотреть общий Source Control и состояние PR/CI |
+| [WSL 2](/docs/reference/wsl-hosts) | Добавить дистрибутив как хост на Windows. Возможность включена по умолчанию |
+| [Chat UI](/docs/agents/native-chat) | Отвечать на реплики, отправлять очередь одним ходом, ставить пометки на изображениях, делать fork и rewind |
+| [MCP](/docs/agents/mcp-servers) | Настроить сервер на хосте и выбрать, какие агенты и проекты его получат |
+| [Аккаунты и агенты](/docs/agents/supported) | Автоматически переключать подходящие аккаунты в Beta. Использовать расширенную поддержку Copilot, Antigravity, Gemini, MiniMax и Qoder |
+| [Боты](/docs/bots) и [Activity Center](/docs/reference/activity) | Переназначать задачи бота и отвечать на **Needs you** из общего inbox |
+| [Orca Mobile](/docs/reference/mobile-workspaces) | Открывать документы, работать с файлами и Source Control, создавать проекты на подключённой машине |
+| [Workspaces и вкладки](/docs/model/tabs-panes-splits) | Пользоваться обновлёнными вкладками и автоскрытием app rail. При [очистке](/docs/model/workspace-cleanup) большие репозитории быстрее исчезают из списка |
+
+## Что добавилось осенью
+
+В августе появились [стеки GitHub PR](/docs/review/github). В сентябре Orca добавила запуск ячеек [Jupyter](/docs/editing/viewers). В октябре появились [русский интерфейс](/docs/reference/language), [плагины](/docs/reference/plugins) и фоновое [Computer Use](/docs/cli/computer-use) на macOS. Ноябрь принёс [Orchestrator V3](/docs/cli/orchestration), Chat UI вне Experimental, [ботов в Beta](/docs/bots) и нативный [Windows ARM64](/docs/reference/install-windows).
+
+Обновлённая документация также описывает [Project Settings и секреты](/docs/model/secrets-and-environment), [встроенный браузер и профили](/docs/browser/profiles), [сервер без desktop](/docs/reference/remote-servers), [Cloud VM](/docs/reference/cloud-vm), [переход с Conductor](/docs/reference/migrate-from-conductor) и [управляемую конфигурацию MDM](/docs/reference/managed-configuration). Полный указатель материалов есть в разделе [Возможности](/docs/updates/features). Что появилось в справке и что описано только в ветке `main`, перечислено в [обзоре документации](/docs/updates/documentation).
+
+## Выбрать режим обновления
+
+В **Settings → General → Orca Updates** доступны **Check**, **Install** и **Off**. **Check** сообщает об обновлении, **Install** также применяет его, а **Off** выключает фоновые проверки. Проверка обновлений CLI агентов настраивается отдельно в **Settings → Agents**. Для RC удерживайте **Shift** при нажатии **Check for Updates**. Linux DEB и RPM обновляются через пакетный менеджер, AppImage может обновить себя.
+
+После обновления связанной среды проверьте версии компьютера, удалённого runtime и телефона. Для длинной сессии сначала сохраните изменения и убедитесь, что доступны нужный агент, worktree и diff. Старые сборки остаются в GitHub Releases.
+
+## Официальные источники
+
+- [Orca — GitHub Releases](https://github.com/stablyai/orca/releases)
+- [Orca v1.4.294 — последний stable на дату проверки](https://github.com/stablyai/orca/releases/tag/v1.4.294)
+- [Orca v1.4.292 — крупное декабрьское обновление](https://github.com/stablyai/orca/releases/tag/v1.4.292)
+- [Orca — официальный changelog](https://orca.dev/changelog)
+- [Orca Docs — Install: Updates](https://orca.dev/docs/install#updates)

@@ -1,6 +1,7 @@
 ---
 title: "Cursor CLI в Orca"
 description: "Установка, запуск и выбор модели Cursor CLI в Orca."
+verifiedAt: "2026-12-07"
 ---
 
 
@@ -34,3 +35,9 @@ Orca запускает Cursor CLI в текущем worktree из общего 
 ----------------------------
 
 Cursor CLI использует учётную запись и настройки самого Cursor. Не вставляйте токены в описание worktree или запрос агенту. Перед коммитом просмотрите созданный код через [просмотр diff](/docs/review/diff-viewer). Для сравнения Cursor с другими агентами используйте рецепт [«Три агента решают одну задачу»](/docs/recipes/parallel-agents).
+
+## Cursor в Chat UI
+
+С v1.4.261 поддерживается структурированный чат Cursor. Выберите Cursor в [настройках Chat UI](/docs/agents/native-chat). В поле ввода доступны модель и поддерживаемые параметры effort и Fast. Для чата используется вход Cursor на хосте. Лимиты можно проверить в **Settings → Accounts → Cursor**.
+
+[Заметки к v1.4.261](https://github.com/stablyai/orca/releases/tag/v1.4.261).

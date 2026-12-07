@@ -1,0 +1,23 @@
+---
+title: "Cloud VM для отдельного worktree Orca"
+description: "Подготовьте рецепт окружения для каждой задачи и управляйте его созданием, паузой и удалением."
+source: "https://orca.dev/docs/ways-to-run#4-cloud-vms-per-workspace-environments"
+verifiedAt: "2026-12-07"
+---
+
+**Cloud VM** в **Settings → Experimental** добавляет среду для отдельного worktree. Рецепт проекта может поднимать облачную песочницу, VM или локальный контейнер и подключать Orca по SSH либо через Orca Server. Провайдер, образы, учётная запись и оплата остаются на вашей стороне.
+
+## Подготовить рецепт
+
+1. Включите **Cloud VM** и откройте раздел рецептов. При необходимости установите skill `orca-per-workspace-env`.
+2. Внесите `environmentRecipes` и сценарии жизненного цикла в `orca.yaml`. Проверьте, что настройка авторизации агента выполняется в создаваемом окружении.
+3. Проверьте рецепт через диагностику из официальной инструкции и испытайте создание и удаление на тестовом worktree.
+4. Когда рецепт готов, добавьте его в основной checkout проекта. Orca берёт список рецептов для **Run on** оттуда.
+
+После создания workspace его состояние видно в боковой панели. Используйте **Suspend VM** или **Resume VM**, если сценарий поддерживает эти операции. При удалении проверьте, что сценарий завершился и у провайдера больше нет соответствующего ресурса.
+
+## Официальные источники
+
+- [Orca Docs — Cloud VMs](https://orca.dev/docs/ways-to-run#4-cloud-vms-per-workspace-environments)
+- [Orca Docs — Skills registry](https://orca.dev/docs/cli/skills)
+- [Orca Docs — orca.yaml](https://orca.dev/docs/model/orca-yaml)

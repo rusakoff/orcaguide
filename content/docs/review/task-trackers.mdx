@@ -1,0 +1,24 @@
+---
+title: "Задачи GitHub Projects, Linear и Jira в Orca"
+description: "Откройте задачу из трекера, создайте связанный worktree и сохраните ссылку для review."
+source: "https://orca.dev/docs/review/github#tasks"
+verifiedAt: "2026-12-07"
+---
+
+Откройте **Tasks** и выберите источник. GitHub Projects позволяет просматривать карточки по репозиториям. Перемещение карточки на канбан-доске меняет её статус в проекте. Linear позволяет открывать, редактировать и привязывать issues к worktrees. Jira поддерживает облачные сайты и Server/Data Center.
+
+## Создать workspace из задачи
+
+Откройте запись в **Tasks** или вставьте её URL в форму нового workspace, если источник распознан. Orca заполнит название и сохранит ссылку на задачу. Перед созданием выберите проект, базовую ветку и хост исполнения. Из карточки worktree можно вернуться к исходному issue.
+
+## Особенности Jira и Linear
+
+Для Jira выберите **Tasks → Jira → Connect Jira** и правильный тип сайта. У облачного сайта проверьте права токена. Для self-hosted сверьте URL и способ входа по инструкции администратора. Поиск понимает ключ issue, обычный текст и JQL. При отказе провайдера откройте **Details**.
+
+В Linear можно выбрать список или доску, открыть ревью из связанного workspace и вернуть черновик формы, если диалог был закрыт случайно. Сверьте источник и проект перед изменением статуса задачи.
+
+## Официальные источники
+
+- [Orca Docs — GitHub Projects](https://orca.dev/docs/review/github#tasks)
+- [Orca Docs — Linear](https://orca.dev/docs/review/linear)
+- [Orca Docs — Jira](https://orca.dev/docs/review/jira)

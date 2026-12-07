@@ -1,6 +1,7 @@
 ---
 title: "Справочник Orca CLI"
 description: "Команды, селекторы и приёмы управления Orca из оболочки и с помощью агентов."
+verifiedAt: "2026-12-07"
 ---
 
 
@@ -11,11 +12,11 @@ CLI `orca` обращается к запущенной среде выполн�
 Проверка среды выполнения
 -------------------------
 
-Зарегистрируйте CLI в разделе [Настройки → Экспериментальные функции → CLI](/docs/reference/settings), затем проверьте подключение к Orca:
+Зарегистрируйте CLI в разделе [Settings → General → Orca CLI](/docs/reference/settings), затем проверьте подключение к Orca:
 
 ```
-command -v orca
 orca status --json
+orca host list --json
 ```
 
 Если Orca ещё не запущена:
@@ -271,3 +272,17 @@ orca agent hooks off --json
 * Перед отправкой ввода читайте состояние терминала, если следующий ввод не очевиден.
 * Отмечайте ход работы в комментариях worktree. Подробнее: [Контрольные точки worktree](/docs/cli/worktree-checkpoints).
 * Для отслеживаемых назначений между несколькими агентами используйте [оркестрацию](/docs/cli/orchestration), а не разовые запросы в терминал.
+
+## Поиск сессий и режим Linux
+
+Снаружи терминалов Orca на Linux выполняйте `orca-ide`. В управляемом терминале Orca команды ниже работают под именем `orca`.
+
+```sh
+orca search "ключевая фраза" --scope conversation --limit 20 --json
+orca mcp list --json
+orca worktree ps --json
+```
+
+Команда поиска читает индекс выбранного компьютера. Для paired server используйте его селектор через `--environment`. Для списка MCP уточните, где хранятся параметры сервера. [История сессий](/docs/agents/session-history) · [MCP-серверы](/docs/agents/mcp-servers).
+
+Актуальные флаги, [автоматизации](/docs/cli/automations) и недавние команды проверяйте в [официальном справочнике](https://orca.dev/docs/cli/reference) для своей версии. [Сведения о Linear Views в main](/docs/updates/documentation).

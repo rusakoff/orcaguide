@@ -28,6 +28,7 @@ export default function HomePage() {
         </Link>
         <nav aria-label="Основная навигация">
           <Link href="/docs">Документация</Link>
+          <Link href="/docs/updates">Обновления</Link>
           <Link href="/docs/community/about">О проекте</Link>
           <a href={repositoryUrl}>GitHub</a>
         </nav>
@@ -48,8 +49,8 @@ export default function HomePage() {
               </h1>
               <p className="hero-copy">
                 Документация Orca ADE на русском языке. В ней есть установка,
-                работа с ИИ-агентами и git worktree, справочник CLI и разбор
-                проверки кода.
+                работа с ИИ-агентами и git worktree, боты, удалённые хосты,
+                справочник CLI и проверка кода.
               </p>
               <div className="hero-actions">
                 <Link className="primary-link" href="/docs">
@@ -57,8 +58,8 @@ export default function HomePage() {
                   Открыть базу
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
-                <Link className="quiet-link" href="/docs/chto-takoe-orca">
-                  Разобраться за минуту
+                <Link className="quiet-link" href="/docs/updates">
+                  Что нового в Orca
                 </Link>
               </div>
             </div>

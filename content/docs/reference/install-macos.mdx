@@ -1,0 +1,26 @@
+---
+title: "Установка Orca на macOS"
+description: "Установите Orca на Apple Silicon или Intel и настройте обновления через приложение или Homebrew."
+source: "https://orca.dev/docs/install#macos"
+verifiedAt: "2026-12-07"
+---
+
+Orca требует **macOS 13.4 или новее**. В меню **Об этом Mac** проверьте версию системы и процессор. Скачайте DMG для **Apple Silicon** или **Intel**. Сборки подписаны и notarized. При первом запуске macOS может попросить подтверждение открытия.
+
+## Homebrew
+
+```sh
+brew install --cask stablyai/orca/orca
+brew upgrade --cask stablyai/orca/orca
+```
+
+Используйте полное имя cask при установке и обновлении. Короткое `orca` в Homebrew относится к другому пакету.
+
+## Обновления из Orca
+
+В **Settings → General → Orca Updates** доступны **Check**, **Install** и **Off**. Для существующих установок документация указывает **Check** как режим по умолчанию. При **Install** приложение применяет обновление с учётом состояния открытых терминалов. Подробнее о stable и RC — в [обновлениях Orca](/docs/updates).
+
+## Официальные источники
+
+- [Orca Docs — Install: macOS](https://orca.dev/docs/install#macos)
+- [Orca Docs — Homebrew](https://orca.dev/docs/install#homebrew-macos)

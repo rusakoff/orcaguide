@@ -1,6 +1,7 @@
 ---
 title: "Способы запуска Orca"
 description: "Локальная работа, SSH, собственные серверы и временные среды для отдельных worktree."
+verifiedAt: "2026-12-07"
 ---
 
 Worktree можно запустить локально, на узле SSH, постоянном сервере команды или в отдельной облачной виртуальной машине.
@@ -68,7 +69,7 @@ Orca не продаёт управляемый VPS. Удалённые режи
 Проще всего установить Orca и Tailscale на обе машины, создать ссылку в **Настройки → Удалённые серверы Orca → Опубликовать это приложение как сервер** и добавить её на клиенте. Для сервера без интерфейса:
 
 ```
-orca serve --pairing-address <доступный-tailscale-ip-или-hostname>
+orca-ide serve --bind <tailscale-ip> --pairing-address <tailscale-ip>
 ```
 
 Подробнее: [Удалённые серверы Orca](/docs/reference/remote-servers).
@@ -84,7 +85,7 @@ SSH использует удалённую машину для выбранны
 
 ![Настройка сред для отдельных worktree](https://www.onorca.dev/docs/ways-to-run-per-workspace-env.png)
 
-Включите функцию в [Настройки → Экспериментальные функции](/docs/reference/settings), установите соответствующий навык и попросите агента:
+Включите **Cloud VM** в [экспериментальных настройках](/docs/reference/settings) и установите навык для рецепта:
 
 ```
 Use the orca-per-workspace-env skill to set up a per-workspace environment for this repo.
@@ -114,3 +115,9 @@ Use the orca-per-workspace-env skill to set up a per-workspace environment for t
 * [Worktree](/docs/model/worktrees)
 * [Мобильное приложение](/docs/reference/mobile)
 * [Справочник настроек](/docs/reference/settings)
+
+## WSL 2 на Windows
+
+[WSL 2](/docs/reference/wsl-hosts) можно добавить как отдельный хост. Терминалы, Git и файлы таких проектов работают в дистрибутиве Linux. С v1.4.292 хосты WSL включены по умолчанию. Каждый существующий Windows-проект переносится вручную через меню проекта.
+
+Для временных окружений смотрите [Cloud VM и рецепты](/docs/reference/cloud-vm). Для постоянных сессий на другом компьютере используйте [Remote Orca Server](/docs/reference/remote-servers).

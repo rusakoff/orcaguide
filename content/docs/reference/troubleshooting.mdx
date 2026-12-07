@@ -1,6 +1,7 @@
 ---
 title: "Устранение неполадок и вопросы"
 description: "Решение распространённых проблем с агентами, worktree, GitHub, CLI и браузером."
+verifiedAt: "2026-12-07"
 ---
 
 Агент не запускается
@@ -25,7 +26,7 @@ Diff не обновляется или выглядит неправильно
 Orca CLI сообщает `command not found`
 -------------------------------------
 
-Зарегистрируйте CLI в разделе [Настройки → Экспериментальные функции → CLI](/docs/reference/settings). В macOS Orca устанавливает прокладку в `~/.local/bin`; этот каталог должен входить в `PATH`.
+Зарегистрируйте CLI в [Settings → General → Orca CLI](/docs/reference/settings). В Linux вызывайте `orca-ide` во внешнем shell. В управляемом терминале Orca доступно короткое имя..
 
 Браузер сообщает `browser_no_tab`
 ---------------------------------
@@ -59,3 +60,10 @@ gh api rate_limit --jq '.resources.core'
 
 * [GitHub Issues](https://github.com/stablyai/orca/issues): ошибки и предложения.
 * [Discord](https://discord.gg/fzjDKHxv8Q): помощь в реальном времени.
+
+## Диагностика новых интеграций
+
+- При **Distro stopped** используйте **Start** или **Connect** в настройках [WSL 2](/docs/reference/wsl-hosts).
+- При ошибке Codex `path must be shorter than SUN_LEN` сверьте профиль `CODEX_HOME` и [официальный порядок диагностики](https://orca.dev/docs/troubleshooting).
+- Для мобильной сессии обновите компьютер и телефон, проверьте Relay либо доступность хоста по LAN, затем переподключитесь. [Orca Mobile](/docs/reference/mobile).
+- Для MCP проверьте список серверов на том хосте, где работает агент, состояние **Signed in** и доступ проекта. [Настройка MCP](/docs/agents/mcp-servers).

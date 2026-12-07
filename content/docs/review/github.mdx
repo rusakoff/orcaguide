@@ -1,6 +1,7 @@
 ---
 title: "Проверки кода, задачи и Actions"
 description: "Работа с pull request, merge request, задачами и проверками GitHub и GitLab."
+verifiedAt: "2026-12-07"
 ---
 
 Orca связывает worktree с pull request или merge request и показывает состояние внешней проверки. Задачи GitHub и GitLab также доступны внутри приложения.
@@ -57,3 +58,9 @@ Actions
 * [Коммит и отправка из Orca](/docs/review/commit-push): подготовка и публикация ветки.
 * [Панель задач Linear](/docs/review/linear): работа с задачами вне Git-провайдера.
 * [Ошибки GitHub](/docs/reference/github-errors): лимиты, авторизация и сбои `gh`.
+
+## Стеки GitHub pull requests
+
+Если у выбранной базовой ветки уже есть открытый PR, совместимый хост может предложить **Stack this PR above #N**. После создания зарегистрированный GitHub stack отображается картой в боковой панели. При **Merge through #N** или **Queue through #N** проверьте список слоёв в подтверждении.
+
+Для Bitbucket Cloud учётные данные задаются в **Settings → Integrations**. GitLab Checks показывает дочерние jobs и логи, если сервер отдаёт их. Azure DevOps и Gitea также выводят найденные PR в боковой панели. Для одноразовой реакции бота на события GitHub см. [watch-pr](/docs/cli/watch-pr).

@@ -1,0 +1,40 @@
+---
+title: "Claude Code и Codex параллельно в Orca: проверяемый сценарий"
+description: "Подготовьте два изолированных worktree, запустите Claude Code и Codex и сравните изменения до merge."
+source: "https://orca.dev/docs/recipes/parallel-agents"
+verifiedAt: "2026-12-07"
+---
+
+Начните с небольшого репозитория, где уже установлены и авторизованы Claude Code и Codex. У сценария отмечена сверка с документацией.
+
+## Требования и подготовка
+
+Начните с чистой базовой ветки и сохраните незакоммиченные изменения. Выберите две независимые подзадачи: например, один агент анализирует тест, второй исправляет документацию. Не поручайте обоим менять один файл.
+
+## Два worktree
+
+В Orca создайте два worktree от одной базовой ветки. Те же checkout можно создать обычным Git:
+
+```sh
+git worktree add ../project-claude -b task/claude
+git worktree add ../project-codex -b task/codex
+```
+
+В первом workspace выберите Claude Code, во втором — Codex. На каждом хосте сверьте **Agent Permissions**. Можно использовать терминалы или [Chat UI](/docs/agents/native-chat). Разделите задания так, чтобы результат каждого агента проверялся отдельно.
+
+## Проверка и завершение
+
+Когда агенты закончат, отдельно прочитайте каждый diff, выполните тесты проекта и перенесите только осмысленные изменения. Если ветки затронули один участок, не делайте автоматический merge: разрешите конфликт обычными средствами Git и снова запустите тесты. Удаляйте worktree после merge или сознательного отказа от результата.
+
+## Типичные ошибки
+
+Если агент не виден, сначала проверьте его CLI вне Orca. Если worktree создан от неверной ветки, остановите работу до переноса изменений. Подробнее: [Claude Code](/docs/agents/claude-code), [Codex](/docs/agents/codex) и [диагностика](/docs/reference/troubleshooting).
+
+Для ручного сравнения достаточно двух worktrees. Если исполнителей больше и нужно распределять задачи по зависимостям, используйте [оркестрацию V3](/docs/cli/orchestration).
+
+## Официальные источники
+
+- [Orca Docs — Race three agents on the same task](https://orca.dev/docs/recipes/parallel-agents)
+- [Orca Docs — Claude Code](https://orca.dev/docs/agents/claude-code)
+- [Orca Docs — Codex](https://orca.dev/docs/agents/codex)
+- [Orca Docs — What is Orca?](https://orca.dev/docs)

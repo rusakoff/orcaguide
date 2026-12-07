@@ -1,15 +1,14 @@
 ---
 title: "Удалённые серверы Orca"
 description: "Запуск Orca на другом компьютере и подключение с ноутбука, браузера или телефона."
+verifiedAt: "2026-12-07"
 ---
 
 Удалённый сервер хранит проекты, worktree, терминалы и сессии агентов. На ноутбуке остаётся только интерфейс, подключённый к уже запущенной Orca на другой машине.
 
 Проще всего установить настольную Orca на обе машины и связать их через [Tailscale](https://tailscale.com/). Команда `orca serve` для этого варианта не нужна.
 
-Бета-версия
-
-Серверы пока имеют статус бета. Держите сервер и клиент в доверенной частной сети, например одном tailnet Tailscale или LAN.
+Держите сервер и клиент в доверенной частной сети, например одном tailnet Tailscale или LAN.
 
 Распределение работы
 --------------------
@@ -36,7 +35,7 @@ Codex, Claude Code, OpenCode, Git и остальные CLI нужно уста�
 
 1. Откройте Orca на серверном компьютере.
 2. Перейдите в **Настройки → Удалённые серверы Orca**.
-3. В разделе публикации приложения нажмите **Новая ссылка**.
+3. В **Share this computer** выберите **Another device**.
 4. Выберите адрес Tailscale вида `100.x.y.z`.
 5. Нажмите **Создать ссылку доступа** и скопируйте её.
 
@@ -77,22 +76,22 @@ Codex, Claude Code, OpenCode, Git и остальные CLI нужно уста�
 Альтернатива: `orca serve`
 -------------------------
 
-Для Linux без интерфейса или управляемой службы запустите:
+Для Linux без интерфейса или управляемой службы используйте `orca-ide serve`. Это имя установленного бинарника для Linux.
 
 ```
-orca serve --pairing-address <tailscale-ip-или-hostname>
+orca-ide serve --bind <tailscale-ip> --pairing-address <tailscale-ip>
 ```
 
 Например:
 
 ```
-orca serve --pairing-address 100.64.1.20
+orca-ide serve --bind 100.64.1.20 --pairing-address 100.64.1.20
 ```
 
 Команда запускает runtime без окна, работает на переднем плане до `Ctrl-C` и выводит endpoint и ссылку подключения. Параметр `--pairing-address` задаёт адрес для клиентов. При необходимости фиксированного порта:
 
 ```
-orca serve --port 6768 --pairing-address 100.64.1.20
+orca-ide serve --port 6768 --bind 100.64.1.20 --pairing-address 100.64.1.20
 ```
 
 Не запускайте приложение и второй процесс `orca serve` для одного сервера одновременно.
@@ -100,7 +99,7 @@ orca serve --port 6768 --pairing-address 100.64.1.20
 ### Мобильное подключение к серверу без интерфейса
 
 ```
-orca serve --pairing-address 100.64.1.20 --mobile-pairing
+orca-ide serve --pairing-address 100.64.1.20 --mobile-pairing
 ```
 
 Телефон должен находиться в том же tailnet. В Orca Mobile выберите **Подключить** и отсканируйте QR-код или вставьте ссылку.
@@ -144,3 +143,7 @@ orca serve --pairing-address 100.64.1.20 --mobile-pairing
 * [Способы запуска Orca](/docs/reference/ways-to-run)
 * [Worktree по SSH](/docs/reference/ssh)
 * [Справочник Orca CLI](/docs/cli/reference)
+
+## Установка отдельного сервера
+
+В [GitHub Releases](https://github.com/stablyai/orca/releases/latest) доступны архивы Linux x64 и ARM64 и файл SHA-256. Для серверной установки проверьте контрольную сумму и инструкции для желаемой версии. Серверный архив предоставляет Orca runtime без desktop-компонентов, таких как встроенные браузерные панели и диктовка. Для службы и выдачи новой ссылки без рестарта используйте [инструкции Orca](https://orca.dev/docs/remote-servers).

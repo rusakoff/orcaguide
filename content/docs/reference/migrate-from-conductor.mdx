@@ -1,0 +1,19 @@
+---
+title: "Переход с Conductor на Orca"
+description: "Откройте существующие worktrees, перенесите setup-скрипты и продолжите совместимые агентские сессии."
+source: "https://orca.dev/docs/migrate-from-conductor"
+verifiedAt: "2026-12-07"
+---
+
+Добавьте в Orca исходный checkout, который использовал Conductor. В меню проекта выберите **Show hidden worktrees** и покажите нужные папки в **Non-Orca worktrees**. Orca открывает существующие пути и ветки. Проверьте незакоммиченные файлы через **Source Control**. Архивация этих workspace в Conductor удаляет папку, поэтому оставьте их на месте, пока использует Orca.
+
+## Перенести команды и сессии
+
+Перенесите setup и archive из `conductor.json` в [orca.yaml](/docs/model/orca-yaml). Повторяемые команды можно добавить в [Quick Commands](/docs/reference/terminal). Проверьте переменные рабочих путей и задайте порты своего dev-сервера. Затем откройте [историю сессий](/docs/agents/session-history) и попробуйте продолжить доступную беседу.
+
+Официальное руководство указывает, что Conductor Cloud начал удалять облачные данные **20 ноября 2026 года**. Для облачных задач на дату этой статьи используйте сохранённые локальные копии, push и экспорт. Продолжать работу на своём постоянном компьютере можно через [Remote Orca Server](/docs/reference/remote-servers).
+
+## Официальные источники
+
+- [Orca Docs — Migrate from Conductor](https://orca.dev/docs/migrate-from-conductor)
+- [Orca Docs — Worktrees](https://orca.dev/docs/model/worktrees)

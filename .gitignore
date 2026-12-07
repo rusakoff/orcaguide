@@ -3,6 +3,7 @@
 
 # generated content
 .source
+/.orca-upstream/
 
 # test & build
 /coverage

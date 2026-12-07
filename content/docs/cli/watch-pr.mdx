@@ -1,0 +1,24 @@
+---
+title: "Разовое наблюдение за pull request в Orca"
+description: "Настройте watch-pr для бота с GitHub-коннектором и получите сигнал о завершении проверок или новом review."
+source: "https://github.com/stablyai/orca/releases/tag/v1.4.272"
+verifiedAt: "2026-12-07"
+---
+
+`orca automations watch-pr` создаёт разовое наблюдение за PR для Orca Bot с подключённым GitHub. Оно срабатывает на одно подходящее событие или при наступлении срока. Среди событий есть завершение CI, review, комментарий, конфликт, merge и закрытие PR. Набор событий CI зависит от возможностей настроенного Orca Cloud.
+
+## Создайте наблюдение
+
+Укажите PR формой `owner/repo#123` или ссылкой GitHub, имя бота и короткую инструкцию. Пример для получения статуса:
+
+```sh
+orca automations watch-pr 'owner/repo#123' --bot 'имя бота' --prompt 'Сверь текущее состояние PR и сообщи статус' --json
+```
+
+По умолчанию срок — два часа. Его можно задать длительностью через `--for` или временем через `--by`. Запуск и результат видны в [Automations](/docs/cli/automations). Чтобы проверить CI другого коммита, создайте новое наблюдение после его отправки.
+
+## Официальные источники
+
+- [Orca v1.4.272 — watch-pr](https://github.com/stablyai/orca/releases/tag/v1.4.272)
+- [Orca — справочник автоматизаций в v1.4.294](https://github.com/stablyai/orca/blob/v1.4.294/skill-guides/orca-cli/references/automations.md)
+- [Orca Docs — Bot connectors](https://orca.dev/docs/bots/connectors)

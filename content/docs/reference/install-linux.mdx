@@ -1,0 +1,31 @@
+---
+title: "Установка Orca на Linux"
+description: "Выберите AppImage, DEB или RPM, установите Orca для своего CPU и проверьте команду orca-ide."
+source: "https://orca.dev/docs/install#linux"
+verifiedAt: "2026-12-07"
+---
+
+Для Linux доступны AppImage, `.deb` и `.rpm` для x64 и ARM64. Скачайте нужную архитектуру из официального релиза. В названиях DEB для x64 используется `amd64`, а у RPM — `x86_64`. Для ARM64 RPM обозначается `aarch64`.
+
+## AppImage
+
+Для сборки x64 выполните:
+
+```sh
+chmod +x orca-linux.AppImage
+./orca-linux.AppImage
+```
+
+У ARM64 файл называется `orca-linux-arm64.AppImage`. AppImage можно обновлять в самом приложении.
+
+## DEB, RPM и CLI
+
+На Debian или Ubuntu выбирайте DEB. На системе с `dnf`, `yum` или `zypper` подходит RPM. Orca может скачать обновление для пакетной установки и предложить **Copy Install Command**. Закройте приложение, выполните предложенную команду пакетного менеджера и снова откройте Orca.
+
+DEB и RPM добавляют `orca-ide` в PATH. Для AppImage зарегистрируйте её через **Settings → General → Orca CLI**. Во внешнем Linux shell проверяйте `orca-ide`. Имя `orca` может принадлежать экранному диктору GNOME. В терминале Orca доступна короткая команда `orca`. Для работы без GUI смотрите [установку отдельного сервера](/docs/reference/remote-servers).
+
+## Официальные источники
+
+- [Orca Docs — Install: Linux](https://orca.dev/docs/install#linux)
+- [Orca — GitHub Releases](https://github.com/stablyai/orca/releases/latest)
+- [Orca Docs — Remote Orca Servers](https://orca.dev/docs/remote-servers)
