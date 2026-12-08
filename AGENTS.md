@@ -30,6 +30,12 @@ The importer writes source snapshots under `.orca-upstream/`. Update the publish
 
 Add new articles to the appropriate `meta.json` and preserve existing public URLs. Keep secrets out of MDX, source files, and commits.
 
+## Подготовка статей
+
+При написании или содержательной редактуре статьи прочитай локальные скиллы [`$seo`](.agents/skills/seo/SKILL.md) и [`$humanizer`](.agents/skills/humanizer/SKILL.md). Если агент не видит их по имени, открой оба `SKILL.md` напрямую. Начни с SEO-брифа, после проверки фактов примени Humanizer, затем повторно сверь SEO и содержание. В отчёте назови результаты обоих этапов.
+
+Для выпусков блога используй [контент-план](BLOG-CONTENT-PLAN.md) и [редакционную политику](content/docs/community/editorial-policy.mdx). SEO и редактура входят в подготовку статьи. Публикация выполняется по запросу пользователя.
+
 ## Commit & Pull Request Guidelines
 
 Git history currently contains only `Initial commit`, so no repository-specific convention exists. Use short, imperative commit subjects, for example `Add Russian install guide` or `Fix external documentation images`. Pull requests should describe the user-visible change, list verification commands, link related issues when available, and include screenshots for visual layout changes.
