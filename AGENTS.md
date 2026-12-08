@@ -34,7 +34,7 @@ Add new articles to the appropriate `meta.json` and preserve existing public URL
 
 При написании или содержательной редактуре статьи прочитай локальные скиллы [`$seo`](.agents/skills/seo/SKILL.md) и [`$humanizer`](.agents/skills/humanizer/SKILL.md). Если агент не видит их по имени, открой оба `SKILL.md` напрямую. Начни с SEO-брифа, после проверки фактов примени Humanizer, затем повторно сверь SEO и содержание. В отчёте назови результаты обоих этапов.
 
-Для выпусков блога используй [контент-план](BLOG-CONTENT-PLAN.md) и [редакционную политику](content/docs/community/editorial-policy.mdx). SEO и редактура входят в подготовку статьи. Публикация выполняется по запросу пользователя.
+Для выпусков блога используй [контент-план](BLOG-CONTENT-PLAN.md) и [редакционную политику](content/docs/community/editorial-policy.mdx). SEO и редактура входят в подготовку статьи. По просьбе написать выпуск подготовь, проверь и опубликуй его. Сохраняй статью с `draft: true`, только если пользователь просит черновик.
 
 ## Commit & Pull Request Guidelines
 
