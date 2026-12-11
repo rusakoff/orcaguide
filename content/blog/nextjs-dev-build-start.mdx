@@ -1,0 +1,60 @@
+---
+title: "Чем отличаются next dev, next build и next start"
+description: "Проверили одну правку MDX на dev-сервере, в локальной production-сборке и на публичном сайте. Показываем, какой текст вернул каждый адрес."
+publishedAt: "2026-12-11"
+rubric: "Рабочий процесс"
+draft: false
+---
+
+После правки MDX два сервера на localhost могут показать разные версии страницы. В нашем опыте `next dev` подхватил новый абзац, а локальный `next start` показал текст из предыдущей сборки. На публичном Orca Guide открылась версия, которую видели читатели до опыта. Все три адреса вернули `200`.
+
+## Как подготовили проверку
+
+Мы создали отдельное рабочее дерево Git от коммита `78ba3e2` и добавили абзац `ORCAGUIDE-RUNTIME-PROBE-A` в существующую статью. Так у всех трёх адресов был один путь `/blog/proverka-publikatsii-nextjs`. [Исходный коммит Orca Guide](https://github.com/rusakoff/orcaguide/commit/78ba3e236b1dbb15fe7baed4e3bfc09ce86f84a9)
+
+Команда `npm run build` в Orca Guide запускает `next build --webpack` и собирает HTML статьи из текущего MDX. Следующая команда, `npm run start`, запускает сервер для этой сборки. Выполните обе команды после добавления учебной метки в файл.
+
+```sh
+probe=$(mktemp -d)
+git worktree add --detach "$probe/repo" 78ba3e2
+cd "$probe/repo"
+npm ci
+printf '\nORCAGUIDE-RUNTIME-PROBE-A\n' >> content/blog/proverka-publikatsii-nextjs.mdx
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3219
+```
+
+Откройте второй терминал в созданном каталоге `repo` и запустите dev-сервер.
+
+```sh
+npm run dev -- --webpack --hostname 127.0.0.1 --port 3218
+```
+
+В нашем окружении (Next.js 16.2.11 и Node.js 22.18.0) обычный `npm run dev` запустил Turbopack, а страница вернула `500` с ошибкой загрузчика Fumadocs MDX при вызове `require()` для ES-модуля. Для опыта мы запустили dev-сервер с флагом `--webpack`. Из-за сетевых тайм-аутов Fumadocs считал размеры трёх иллюстраций справочника из файлов, которые мы скачали с официального сайта Orca. [Флаги Next.js CLI](https://nextjs.org/docs/app/api-reference/cli/next)
+
+## Что показали три адреса
+
+Сначала оба локальных сервера вернули абзац с меткой `A`. Мы заменили в MDX `ORCAGUIDE-RUNTIME-PROBE-A` на `ORCAGUIDE-RUNTIME-PROBE-B` и повторили запросы к работающим серверам. Команды ниже печатают код ответа и ищут учебный абзац в HTML.
+
+```sh
+route=/blog/proverka-publikatsii-nextjs
+html=$(mktemp)
+for base in http://127.0.0.1:3218 http://127.0.0.1:3219 https://orcaguide.ru; do
+  printf '%s ' "$base"
+  curl -sS --max-time 60 -o "$html" -w '%{http_code}\n' "$base$route" || continue
+  grep -oE '<p>ORCAGUIDE-RUNTIME-PROBE-[AB]</p>' "$html"
+done
+rm "$html"
+```
+
+| Где запросили страницу | HTTP | Абзац после изменения MDX |
+| --- | --- | --- |
+| Dev-сервер, порт `3218` | `200` | Метка `B` |
+| Локальный `next start`, порт `3219` | `200` | Метка `A` |
+| Публичный `orcaguide.ru` | `200` | Исходная страница без учебного абзаца |
+
+Остановили `next start` на порту `3219`, повторили `npm run build` и снова запустили production-сервер. Теперь он вернул `200` с меткой `B`. Обе метки оставались в рабочем дереве для опыта, и публичная страница продолжала отдавать исходный текст. [Режим разработки и production-сборка в документации Next.js](https://nextjs.org/docs/app/guides/local-development)
+
+## Какой адрес проверить после правки
+
+На dev-сервере проверьте, как выглядит правка в файле, с которым вы работаете. Перед отправкой соберите проект и проверьте нужный маршрут через `next start`. Next.js в режиме разработки компилирует страницы по мере обращения к ним, а production-сборка для Orca Guide также генерирует статические страницы. В нашем опыте успешный ответ `200` был у двух разных локальных версий, поэтому проверяйте и содержимое ответа. После выкладки запросите публичный URL и найдите в HTML фразу из опубликованной правки. Для новой статьи также проверьте её карточку в ленте. [Чек-лист проверки публикации в Next.js](/blog/proverka-publikatsii-nextjs)
