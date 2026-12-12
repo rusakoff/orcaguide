@@ -1,0 +1,97 @@
+---
+title: "Как перенести один коммит в другую ветку через git cherry-pick"
+description: "Переносим один из двух коммитов в отдельный Git worktree и проверяем по истории и diff, что в ветку попала только нужная правка."
+publishedAt: "2026-12-12"
+rubric: "Рабочий процесс"
+draft: false
+---
+
+В учебной ветке Orca Guide было два коммита. Первый дополнял README, второй уточнял, как сообщить о битой ссылке. В соседний worktree мы перенесли второй коммит через `git cherry-pick`. После переноса в целевой ветке изменился только MDX-файл инструкции.
+
+## Подготовьте две ветки от одного коммита
+
+Мы проверили команды на Git 2.53.0 в отдельном клоне Orca Guide. Выполните их из корня клона, в котором доступен указанный коммит. От него начинаются обе ветки, поэтому позже их можно сравнить с одной базой. Выполняйте блоки по порядку в одном терминале, чтобы переменные сохранились между шагами. [Справочник git worktree](https://git-scm.com/docs/git-worktree)
+
+```bash
+base=32482c172d4dec92e2c404c3904114bddaab44f5
+git worktree add -b demo-source ../orcaguide-source "$base"
+git worktree add -b demo-target ../orcaguide-target "$base"
+cd ../orcaguide-source
+```
+
+Закоммитьте подсказку о порте dev-сервера в README. Следующим коммитом дополните инструкцию для участников просьбой указать, где находится битая ссылка и куда она ведёт. Для опыта мы выбрали независимые правки в двух файлах.
+
+```bash
+printf '\nЕсли порт 3000 занят, запустите `npm run dev -- --port 3100`.\n' >> README.md
+git add README.md
+git commit -m 'Document an alternate local port'
+
+path=content/docs/community/how-to-contribute.mdx
+printf '\nДля ошибки в ссылке укажите страницу со ссылкой и адрес, который она открывает.\n' >> "$path"
+git add "$path"
+git commit -m 'Clarify broken link reports'
+```
+
+## Выберите SHA и перенесите правку
+
+Перед переносом сверьте обе ветки с базой. `git log` покажет, какие коммиты появились после неё, а `git diff --name-status` перечислит изменённые файлы.
+
+```bash
+git log --oneline "$base"..demo-source
+git diff --name-status "$base" demo-source
+git -C ../orcaguide-target status --short --branch
+git log --oneline "$base"..demo-target
+git diff --name-status "$base" demo-target
+```
+
+У исходной ветки было два коммита и два изменённых файла.
+
+```text
+4d483e9 Clarify broken link reports
+f9b7abf Document an alternate local port
+M	README.md
+M	content/docs/community/how-to-contribute.mdx
+```
+
+В целевом дереве статус показал только `## demo-target`. Для этой ветки `log` и `diff` ничего не вывели. Нужный коммит в примере последний в `demo-source`. Возьмите его SHA через `git log -1`, проверьте патч через `git show` и выполните `cherry-pick` в целевом каталоге. При переносе более раннего коммита подставьте его SHA из истории.
+
+```bash
+picked=$(git log -1 --format=%H demo-source)
+git show "$picked"
+git -C ../orcaguide-target cherry-pick "$picked"
+```
+
+Git берёт разницу между выбранным коммитом и его родителем. Правка README уже была в родительском коммите. В разницу попал только новый абзац в MDX. [Справочник git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
+
+## Сверьте результат в целевой ветке
+
+```bash
+git -C ../orcaguide-target status --short --branch
+git log --oneline "$base"..demo-target
+git diff --name-status "$base" demo-target
+git diff --unified=0 "$base" demo-target
+```
+
+После переноса целевое дерево было чистым. В истории от базы появился один коммит, а в списке изменений появился один файл.
+
+```text
+## demo-target
+8d5ac07 Clarify broken link reports
+M	content/docs/community/how-to-contribute.mdx
+```
+
+В diff были пустая строка и один абзац.
+
+```diff
++
++Для ошибки в ссылке укажите страницу со ссылкой и адрес, который она открывает.
+```
+
+Git записал правку новым коммитом с другим родителем и SHA. При повторении опыта SHA будут другими. Повторный `git log --oneline "$base"..demo-source` показал оба прежних коммита. Затем мы сравнили содержимое файлов.
+
+```bash
+git diff --exit-code "$base" demo-target -- README.md
+git diff --exit-code demo-source demo-target -- "$path"
+```
+
+Обе команды завершились с кодом 0 и без вывода. README совпал с базой. Содержимое MDX совпало с исходной веткой. Так мы проверили, что новый коммит принёс весь нужный текст. Если вы переносите правку со ссылкой на страницу из соседнего коммита, после переноса откройте её адрес в целевой сборке. Чистое применение патча само по себе доступность страницы не проверяет. [Как проверить битую ссылку в MDX](/blog/kak-ispravit-bituyu-ssylku-v-mdx)
