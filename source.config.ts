@@ -45,6 +45,6 @@ export const blog = defineCollections({
 
 export default defineConfig({
   mdxOptions: {
-    // MDX options
+    remarkImageOptions: { external: false },
   },
 });
