@@ -1,3 +1,4 @@
+import { blogPosts } from "@/lib/blog";
 import {
   editorialName,
   editorialPolicyUrl,
@@ -9,7 +10,19 @@ import { getLLMText, source } from "@/lib/source";
 export const revalidate = false;
 
 export async function GET() {
-  const scan = source.getPages().map(getLLMText);
+  const scan = [
+    ...source.getPages().map(getLLMText),
+    ...blogPosts.map(
+      async ({ url, data }) =>
+        `# ${data.title}
+
+Страница: ${siteUrl}${url}
+Опубликовано: ${data.publishedAt}
+${data.description}
+
+${await data.getText("processed")}`,
+    ),
+  ];
   const scanned = await Promise.all(scan);
   const preamble = `# Полный корпус Orca Guide
 

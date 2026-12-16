@@ -17,6 +17,7 @@ Fetch official snapshots with `scripts/import-orca-docs.mjs` and use them to rev
 - `npm run lint` — check formatting and style with Biome.
 - `npm run format` — apply Biome formatting to the repository.
 - `npm run import:orca` — fetch a stable Orca documentation snapshot into `.orca-upstream/` for editorial review.
+- `npm run seo:check` — check the running production build at `http://localhost:3000`. Pass another origin after `--` to check a deployment.
 
 There is no automated test suite yet. For content or routing changes, run `npm run types:check` and `npm run build`, then check the affected page at `http://localhost:3000/docs/...`.
 
@@ -35,6 +36,10 @@ Add new articles to the appropriate `meta.json` and preserve existing public URL
 При написании или содержательной редактуре статьи прочитай локальные скиллы [`$seo`](.agents/skills/seo/SKILL.md) и [`$humanizer`](.agents/skills/humanizer/SKILL.md). Если агент не видит их по имени, открой оба `SKILL.md` напрямую. Начни с SEO-брифа, после проверки фактов примени Humanizer, затем повторно сверь SEO и содержание. В отчёте назови результаты обоих этапов.
 
 Для выпусков блога используй [контент-план](BLOG-CONTENT-PLAN.md) и [редакционную политику](content/docs/community/editorial-policy.mdx). SEO и редактура входят в подготовку статьи. По просьбе написать выпуск подготовь, проверь и опубликуй его. Сохраняй статью с `draft: true`, только если пользователь просит черновик.
+
+Если выпуск показывает приём из справочника на реальном примере, укажи подходящие страницы в `examplesFor` по [инструкции](README.md#связи-и-проверка-публикации). Для документации различай дату содержательной правки `updatedAt` и дату сверки с источником `verifiedAt`. Не меняй их при пересборке или правке оформления.
+
+После изменений маршрутов, метаданных или публикации проверь production-сборку командой `npm run seo:check`. В отчёте различай доступность страницы, индексацию, показы и цитирование. Для последних трёх указывай источник наблюдения.
 
 ## Commit & Pull Request Guidelines
 

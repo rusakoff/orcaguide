@@ -18,12 +18,12 @@ import { getFaqs } from "@/lib/faqs";
 import {
   getArticleJsonLd,
   getBreadcrumbJsonLd,
-  getOfficialSourceUrl,
   getRelatedPages,
   organizationJsonLd,
 } from "@/lib/seo";
 import { editorialName, editorialUrl, gitConfig, siteUrl } from "@/lib/shared";
 import {
+  getOfficialSourceUrl,
   getPageImageUrl,
   getPageMarkdownUrl,
   getPageModifiedAt,
@@ -65,20 +65,22 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
             </Link>
           </span>
         </span>
-        <span className="article-meta-item">
-          <CalendarDays aria-hidden="true" size={16} />
-          <span className="article-meta-copy">
-            <small>Обновлено</small>
-            <time dateTime={dateModified.toISOString()}>
-              {new Intl.DateTimeFormat("ru-RU", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                timeZone: "UTC",
-              }).format(dateModified)}
-            </time>
+        {dateModified && (
+          <span className="article-meta-item">
+            <CalendarDays aria-hidden="true" size={16} />
+            <span className="article-meta-copy">
+              <small>Обновлено</small>
+              <time dateTime={dateModified.toISOString()}>
+                {new Intl.DateTimeFormat("ru-RU", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }).format(dateModified)}
+              </time>
+            </span>
           </span>
-        </span>
+        )}
         {sourceUrl ? (
           <a
             className="article-meta-item article-meta-source"
@@ -140,22 +142,26 @@ export async function generateMetadata(
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
+  const title =
+    page.url === "/docs"
+      ? "Документация Orca ADE по разделам"
+      : page.data.title;
   return {
-    title: page.data.title,
+    title,
     description: page.data.description,
     alternates: {
       canonical: page.url,
     },
     openGraph: {
       type: "article",
-      title: page.data.title,
+      title,
       description: page.data.description,
       url: page.url,
       images: getPageImageUrl(page).url,
     },
     twitter: {
       card: "summary_large_image",
-      title: page.data.title,
+      title,
       description: page.data.description,
       images: [getPageImageUrl(page).url],
     },

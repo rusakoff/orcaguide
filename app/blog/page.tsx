@@ -9,18 +9,18 @@ const description =
   "Разбираем реальные задачи с ИИ-агентами, от первого запроса до проверки изменений.";
 
 export const metadata: Metadata = {
-  title: "Блог",
+  title: "Блог о работе с ИИ-агентами, Git и Codex",
   description,
   alternates: { canonical: blogRoute },
   openGraph: {
     type: "website",
-    title: "Блог Orca Guide",
+    title: "Блог Orca Guide о работе с ИИ-агентами, Git и Codex",
     description,
     url: blogRoute,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Блог Orca Guide",
+    title: "Блог Orca Guide о работе с ИИ-агентами, Git и Codex",
     description,
   },
 };

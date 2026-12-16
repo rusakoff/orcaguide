@@ -12,11 +12,9 @@ export const docs = defineDocs({
   docs: {
     schema: pageSchema.extend({
       source: pageSchema.shape.title.url().optional(),
-      verifiedAt: pageSchema.shape.title
-        .regex(/^\d{4}-\d{2}-\d{2}$/)
-        .optional(),
+      verifiedAt: pageSchema.shape.title.date().optional(),
+      updatedAt: pageSchema.shape.title.date().optional(),
     }),
-    lastModified: true,
     postprocess: {
       includeProcessedMarkdown: true,
     },
@@ -35,7 +33,14 @@ export const blog = defineCollections({
     publishedAt: pageSchema.shape.title.date(),
     rubric: pageSchema.shape.title.min(1),
     draft: pageSchema.shape.full.default(false),
+    examplesFor: pageSchema.shape.title
+      .startsWith("/docs/")
+      .array()
+      .default([]),
   }),
+  postprocess: {
+    includeProcessedMarkdown: true,
+  },
 });
 
 export default defineConfig({

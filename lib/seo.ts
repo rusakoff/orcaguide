@@ -1,3 +1,4 @@
+import { blogPosts } from "./blog";
 import {
   appName,
   editorialEmail,
@@ -9,7 +10,7 @@ import {
   siteDescription,
   siteUrl,
 } from "./shared";
-import { getPageModifiedAt, source } from "./source";
+import { getOfficialSourceUrl, getPageModifiedAt, source } from "./source";
 
 type Page = (typeof source)["$inferPage"];
 
@@ -50,42 +51,26 @@ export const websiteJsonLd = {
   },
 };
 
-export function getOfficialSourceUrl(page: Page) {
-  if (page.data.source) return page.data.source;
-
-  const [section, ...rest] = page.slugs;
-
-  if (!section) return null;
-  if (section === "chto-takoe-orca") return "https://orca.dev/docs";
-  if (section === "community") return null;
-  if (section === "reference") {
-    return `https://orca.dev/docs/${rest.join("/")}`;
-  }
-
-  return `https://orca.dev/docs/${[section, ...rest].join("/")}`;
-}
-
 export function getRelatedPages(page: Page, limit = 3) {
   const pages = source.getPages();
-  const currentIndex = pages.findIndex(
-    (candidate) => candidate.url === page.url,
-  );
-  const section = page.slugs[0];
-  const sameSection = pages.filter(
-    (candidate) => candidate.url !== page.url && candidate.slugs[0] === section,
-  );
-  const adjacent = [
-    pages[currentIndex - 1],
-    pages[currentIndex + 1],
-    ...pages.filter((candidate) => candidate.url !== page.url),
-  ].filter(Boolean);
-
-  return [...sameSection, ...adjacent]
-    .filter(
-      (candidate, index, list) =>
-        list.findIndex((item) => item.url === candidate.url) === index,
+  const currentIndex = pages.findIndex((other) => other.url === page.url);
+  const related = pages
+    .map((other, index) => ({
+      other,
+      sameSection: other.slugs[0] === page.slugs[0],
+      distance: Math.abs(index - currentIndex),
+    }))
+    .filter(({ other }) => other.url !== page.url)
+    .sort(
+      (a, b) =>
+        Number(b.sameSection) - Number(a.sameSection) ||
+        a.distance - b.distance,
     )
-    .slice(0, limit);
+    .map(({ other }) => other);
+  const examples = blogPosts.filter((post) =>
+    post.data.examplesFor.includes(page.url),
+  );
+  return [...examples.slice(0, 2), ...related].slice(0, limit);
 }
 
 export function getBreadcrumbJsonLd(page: Page) {
@@ -140,7 +125,7 @@ export function getBreadcrumbJsonLd(page: Page) {
 export function getArticleJsonLd(page: Page) {
   const url = new URL(page.url, siteUrl).toString();
   const sourceUrl = getOfficialSourceUrl(page);
-  const dateModified = getPageModifiedAt(page).toISOString();
+  const dateModified = getPageModifiedAt(page)?.toISOString();
 
   return {
     "@type": page.url === "/docs" ? "WebPage" : "TechArticle",

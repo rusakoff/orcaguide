@@ -1,4 +1,5 @@
 import { llms } from "fumadocs-core/source";
+import { blogPosts } from "@/lib/blog";
 import {
   editorialName,
   editorialPolicyUrl,
@@ -24,5 +25,19 @@ export function GET() {
 
 `;
 
-  return new Response(`${preamble}${llms(source).index()}`);
+  const docs = llms(source)
+    .index()
+    .replace(/^# .+/, "## Документация")
+    .replaceAll("](/docs", `](${siteUrl}/docs`);
+  const posts = blogPosts.map(
+    ({ url, data }) =>
+      `- [${data.title}](${siteUrl}${url}): ${data.description}`,
+  );
+  return new Response(
+    [
+      preamble.trimEnd(),
+      docs,
+      `## [Блог](${siteUrl}/blog)\n\n${posts.join("\n")}`,
+    ].join("\n\n"),
+  );
 }

@@ -15,7 +15,7 @@ import "./global.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: appName,
+    default: `Orca ADE на русском языке · ${appName}`,
     template: `%s · ${appName}`,
   },
   description: siteDescription,

@@ -8,9 +8,17 @@ import { StructuredData } from "@/components/structured-data";
 import { blogPosts, formatBlogDate, getBlogPost } from "@/lib/blog";
 import { organizationJsonLd } from "@/lib/seo";
 import { blogRoute, editorialName, editorialUrl, siteUrl } from "@/lib/shared";
+import { source } from "@/lib/source";
 import styles from "../blog.module.css";
 
 export function generateStaticParams() {
+  const docs = new Set(source.getPages().map((page) => page.url));
+  for (const post of blogPosts) {
+    for (const url of post.data.examplesFor) {
+      if (!docs.has(url))
+        throw new Error(`${post.url}: неизвестный адрес examplesFor ${url}`);
+    }
+  }
   return blogPosts.map((post) => ({ slug: post.slugs[0] }));
 }
 
@@ -53,6 +61,24 @@ export default async function BlogPostPage({
       <StructuredData
         data={[
           organizationJsonLd,
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Главная",
+                item: siteUrl,
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: "Блог",
+                item: siteUrl + blogRoute,
+              },
+              { "@type": "ListItem", position: 3, name: title, item: url },
+            ],
+          },
           {
             "@type": "BlogPosting",
             "@id": `${url}#article`,
