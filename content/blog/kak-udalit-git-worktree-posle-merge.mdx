@@ -1,0 +1,93 @@
+---
+title: "Как удалить Git worktree после merge и сохранить правки"
+description: "Как проверить файлы в Git worktree и правку в main перед удалением. Опыт с локальной заметкой, игнорируемым файлом и squash merge."
+publishedAt: "2026-12-17"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/model/workspace-cleanup
+---
+
+Удаляйте Git worktree после merge, когда нужные файлы сохранены, а правка есть в целевой ветке. В нашем опыте коммит уже был в `main`, однако новая заметка осталась только в рабочем каталоге. Git не дал удалить дерево, пока мы не вынесли заметку. Игнорируемый файл он удалил вместе с каталогом.
+
+## Убедитесь, что коммит попал в main
+
+Мы проверили команды 17 декабря 2026 года в учебном репозитории на Git 2.53.0. Исходный коммит `47f919c` содержал страницу `install.md` и `.gitignore`. Для повторения откройте терминал в пустой временной папке и выполняйте блоки по порядку. Для коммитов понадобятся имя и email в настройках Git.
+
+```bash
+git init -b main demo
+cd demo
+printf '# Установка\n' > install.md
+printf 'local-check.md\n' > .gitignore
+git add install.md .gitignore
+git commit -m 'Add installation page'
+git worktree add -b docs-install ../docs-install main
+printf '\n## Linux\n' >> ../docs-install/install.md
+git -C ../docs-install commit -am 'Add Linux section'
+git merge --no-ff docs-install -m 'Merge installation guide'
+git merge-base --is-ancestor docs-install main
+printf 'ancestor=%s\n' "$?"
+```
+
+Мы получили `ancestor=0`. Последний коммит `docs-install` входит в историю `main`. Если вы проверяете основную ветку на сервере, сначала обновите ссылки через `git fetch origin` и подставьте `origin/main` вместо `main`. Код `1` означает, что целевая ветка не содержит исходный коммит. Остальные ненулевые коды указывают на ошибку команды. [Справочник git merge-base](https://git-scm.com/docs/git-merge-base)
+
+## Проверьте файлы, которые остались в worktree
+
+После merge мы записали напоминание в `review-notes.md`. Параметр `--untracked-files=all` показывает каждый новый файл, включая файлы внутри новых каталогов. `--ignored` добавляет пути, скрытые правилами игнорирования.
+
+```bash
+printf 'Перепроверить путь к пакету\n' > ../docs-install/review-notes.md
+git -C ../docs-install status --short --untracked-files=all --ignored
+git worktree remove ../docs-install
+printf 'remove=%s\n' "$?"
+```
+
+```text
+?? review-notes.md
+fatal: '../docs-install' contains modified or untracked files, use --force to delete it
+remove=128
+```
+
+Пометка `??` означает, что Git пока не отслеживает заметку. `git worktree list` по-прежнему показывала оба дерева. Если у вас в статусе есть правки отслеживаемых файлов, посмотрите в нужном дереве `git diff` для изменений на диске и `git diff --cached` для изменений, уже добавленных в индекс. [Справочник git status](https://git-scm.com/docs/git-status)
+
+Мы перенесли заметку в соседний каталог и оставили в дереве только игнорируемый `local-check.md`. Следующий блок создаёт и удаляет этот файл в учебном репозитории.
+
+```bash
+mv ../docs-install/review-notes.md ../review-notes.md
+printf 'Демонстрационный файл\n' > ../docs-install/local-check.md
+git -C ../docs-install status --short --untracked-files=all --ignored
+git worktree remove ../docs-install
+printf 'remove=%s\n' "$?"
+test ! -e ../docs-install/local-check.md
+git worktree list
+git branch --list docs-install
+```
+
+Статус показал `!! local-check.md`. На этот раз `git worktree remove` вернула код `0`. Файл исчез вместе с папкой `docs-install`, а вынесенная заметка сохранилась. Так можно потерять, например, игнорируемый журнал проверки, если оставить его в удаляемой папке. `git branch --list docs-install` всё ещё показывала ветку. В этом примере её можно отдельно удалить из `main` через `git branch -d docs-install`. [Справочник git worktree](https://git-scm.com/docs/git-worktree)
+
+## После squash проверьте содержимое правки
+
+На том же репозитории мы добавили раздел macOS в новом worktree и внесли его в `main` через squash. Git создал новый коммит, и проверка родства вернула `1`.
+
+```bash
+git worktree add -b docs-squash ../docs-squash main
+printf '\n## macOS\n' >> ../docs-squash/install.md
+git -C ../docs-squash commit -am 'Add macOS section'
+git merge --squash docs-squash
+git commit -m 'Document macOS installation'
+git merge-base --is-ancestor docs-squash main
+printf 'ancestor=%s\n' "$?"
+git log --oneline main..docs-squash
+git diff --exit-code main docs-squash -- install.md
+printf 'diff=%s\n' "$?"
+```
+
+```text
+ancestor=1
+4f1d18d Add macOS section
+diff=0
+```
+
+`git log` показал исходный коммит, который остался в `docs-squash`. Пустой diff с кодом `0` подтвердил, что `install.md`, единственный файл этой правки, совпадает в обеих ветках. Если после squash файл продолжали редактировать, сравните исходную правку с патчем коммита слияния и проверьте результат на актуальной ветке. [Справочник git merge](https://git-scm.com/docs/git-merge)
+
+После удаления запустите `git worktree list` из основного каталога. В опыте запись `docs-install` пропала сразу после удаления, а запись `docs-squash` мы сняли после проверки файла и статуса. Для работы через интерфейс есть инструкция по [очистке рабочих пространств в Orca](/docs/model/workspace-cleanup).
