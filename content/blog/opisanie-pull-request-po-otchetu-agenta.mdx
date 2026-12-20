@@ -1,0 +1,76 @@
+---
+title: "Как написать описание pull request по отчёту агента"
+description: "Как превратить отчёт Codex в описание pull request. Пример для Orca Guide с diff, результатами двух сборок и готовым текстом для ревьюера."
+publishedAt: "2026-12-20"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/review/commit-push
+---
+
+Чтобы написать описание pull request по отчёту агента, возьмите причину правки из задачи, а результат подтвердите командой и её выводом. При имитации отказа сервера скриншотов исходная сборка Orca Guide завершилась с кодом 1. С правкой та же команда вернула код 0. [Рекомендации GitHub для авторов pull request](https://docs.github.com/ru/pull-requests/concepts/helping-others-review-your-changes)
+
+## Как сверить отчёт с изменениями
+
+Мы взяли коммит `deab802` и его родителя `78e15fc`. В рабочем отчёте Codex были два результата: сборка прошла при имитации отказа `www.onorca.dev`, а HTML содержал размеры одного скриншота. Чтобы объяснить ревьюеру причину правки, мы посмотрели, на каком шаге падала прежняя сборка. Затем сверили diff и нашли, откуда новый код берёт размеры. [Коммит с правкой](https://github.com/rusakoff/orcaguide/commit/deab802b74c8e1e6729678149022d111044bc7d7)
+
+| Что включить в описание | Чем подтверждается |
+| --- | --- |
+| Сборка зависела от доступности сервера скриншотов | Исходная сборка запрашивала изображения с `www.onorca.dev` и завершилась с кодом 1. В логе есть ошибка `[Remark Image] Failed obtain image size`. |
+| Размеры известных скриншотов теперь берутся из проекта | В `source.config.ts` появилось `remarkImageOptions: { external: false }`. Компонент `GuideImage` берёт ширину и высоту по URL из `lib/orca-image-sizes.ts`. |
+| После правки сборка прошла при том же отказе | С тем же перехватчиком `npm run build` завершился с кодом 0. В логе нет попыток обратиться к `www.onorca.dev` через перехваченный `fetch`. |
+| В HTML указаны размеры скриншота GitHub | `GET /docs/review/github` вернул HTTP 200. У тега `img` для `orca-github.jpg` есть `width="960"` и `height="540"`. |
+
+Ссылка в HTML по-прежнему указывает на внешнее изображение через `/_next/image`. Проверка HTML подтверждает размеры тега. Для проверки самого файла нужен отдельный запрос к `/_next/image`.
+
+## Как повторить проверку сборки
+
+Для повторной проверки подготовьте две копии Orca Guide на ревизиях `78e15fc` и `deab802` и выполните `npm ci` в каждой. Мы использовали Node.js 22.24.0 и Next.js 16.2.11.
+
+Сохраните код в `/tmp/simulate-image-outage.cjs`, чтобы в обеих сборках одинаково имитировать отказ сервера для вызовов `fetch` из Node.js.
+
+```js
+const fetchOriginal = globalThis.fetch;
+globalThis.fetch = function (input, options) {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === "www.onorca.dev") {
+    console.error(`[image-outage] ${url.href}`);
+    return Promise.reject(new Error("Simulated image host outage"));
+  }
+  return fetchOriginal(input, options);
+};
+```
+
+В каждой копии запустите `NODE_OPTIONS="--require=/tmp/simulate-image-outage.cjs" npm run build`. В копии с правкой поднимите сервер командой `npm run start -- --hostname 127.0.0.1 --port 49127`. В другом терминале запросите HTML и проверьте тег скриншота. [Справочник команд Next.js](https://nextjs.org/docs/app/api-reference/cli/next)
+
+```bash
+curl -fsS -o github.html -w '%{http_code}\n' \
+  http://127.0.0.1:49127/docs/review/github
+rg -o '<img[^>]*orca-github\.jpg[^>]*>' github.html | rg -o '(width|height)="[0-9]+"'
+```
+
+## Готовое описание pull request
+
+Так выглядит описание для ревьюера по результатам этой проверки. В разделе «Как проверили» есть обе ревизии и условия запуска, поэтому коллега может сравнить те же сборки.
+
+```markdown
+# Убрать загрузку размеров внешних скриншотов при сборке
+
+## Зачем
+При недоступности www.onorca.dev сборка останавливается на определении
+размеров скриншотов в MDX.
+
+## Что изменилось
+Отключили определение размеров внешних изображений на этапе обработки MDX.
+Для известных скриншотов Orca компонент берёт размеры из таблицы в репозитории.
+README объясняет, куда добавить размеры нового скриншота.
+
+## Как проверили
+Смоделировали отказ fetch к www.onorca.dev. npm run build на 78e15fc
+завершился с кодом 1, на deab802 — с кодом 0.
+После npm run start страница /docs/review/github вернула 200.
+В её HTML у скриншота orca-github.jpg есть width="960" и height="540".
+Загрузку файла изображения при отказе внешнего сервера не проверяли.
+```
+
+Если Orca уже заполнила описание по diff и коммитам, проверьте его в окне создания PR. Сверьте команды и результаты с журналом. Для этой правки ревьюеру важно знать, что отказ `fetch` имитировали в обеих сборках. [Коммит и отправка из Orca](/docs/review/commit-push) · [Как проверить отчёт Codex о пройденных проверках](/blog/kak-proverit-otchet-codex)
