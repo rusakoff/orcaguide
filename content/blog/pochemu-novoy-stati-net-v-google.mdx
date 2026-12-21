@@ -1,0 +1,78 @@
+---
+title: "Почему новой статьи нет в Google, хотя она есть в sitemap"
+description: "Проверили шесть статей Orca Guide от 18–20 декабря в Search Console. Две Google проиндексировал, четыре ещё не знал: карта сайта обрабатывалась 16 декабря."
+publishedAt: "2026-12-21"
+rubric: "Рабочий процесс"
+draft: false
+---
+
+Страница может вернуть HTTP `200`, указать собственный canonical и стоять в `sitemap.xml`, а Google всё равно ещё не знать её адрес. В нашем опыте так было с четырьмя из шести статей Orca Guide, опубликованных 18–20 декабря 2026 года. В Google Search Console карта сайта последний раз обрабатывалась 16 декабря, то есть до этих публикаций. Две статьи Google нашёл по ссылкам с других страниц.
+
+## Что проверили до Search Console
+
+Сначала убедились, что сайт не закрывает новые адреса. Для каждой из шести статей от 18–20 декабря прямой запрос вернул `200`, `<link rel="canonical">` указывал на тот же адрес, а запись в `sitemap.xml` содержала `lastmod` с датой публикации. В `robots.txt` стоит `Allow: /`, метатега `noindex` в HTML нет.
+
+Для двух статей команды и ответ можно повторить так:
+
+```sh
+for slug in dlinnyy-zagolovok-stati-na-mobilnom \
+  kogda-malenkuyu-pravku-bystree-vruchnuyu; do
+  curl -sS -o /dev/null -w "$slug %{http_code}\n" \
+    "https://orcaguide.ru/blog/$slug"
+  curl -sS "https://orcaguide.ru/blog/$slug" |
+    grep -oE '<link rel="canonical"[^>]*>'
+done
+
+curl -sS https://orcaguide.ru/sitemap.xml |
+  grep -E 'dlinnyy-zagolovok|kogda-malenkuyu'
+```
+
+```text
+dlinnyy-zagolovok-stati-na-mobilnom 200
+<link rel="canonical" href="https://orcaguide.ru/blog/dlinnyy-zagolovok-stati-na-mobilnom"/>
+kogda-malenkuyu-pravku-bystree-vruchnuyu 200
+<link rel="canonical" href="https://orcaguide.ru/blog/kogda-malenkuyu-pravku-bystree-vruchnuyu"/>
+<loc>https://orcaguide.ru/blog/dlinnyy-zagolovok-stati-na-mobilnom</loc>
+<lastmod>2026-12-19T00:00:00.000Z</lastmod>
+<loc>https://orcaguide.ru/blog/kogda-malenkuyu-pravku-bystree-vruchnuyu</loc>
+<lastmod>2026-12-20T00:00:00.000Z</lastmod>
+```
+
+Значит, на стороне публикации оба адреса доступны, canonical не уводит на соседнюю запись, а карта сайта их содержит. Осталось посмотреть, что с ними сделал Google. [Документация Google по canonical](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+
+## Что показала Search Console
+
+21 декабря 2026 года в разделе «Файлы Sitemap» у ресурса `orcaguide.ru` было указано: файл `https://orcaguide.ru/sitemap.xml` отправлен 7 декабря, последняя дата обработки — 16 декабря 2026 года, статус «Успешно», количество выявленных страниц — 120. При этом публичный `sitemap.xml` в тот же день содержал уже 131 адрес, включая статьи от 18–21 декабря. Судя по дате обработки, Google ещё не перечитывал обновлённую карту.
+
+В «Проверке URL» мы сравнили [статью от 19 декабря](/blog/dlinnyy-zagolovok-stati-na-mobilnom) и [статью от 20 декабря](/blog/kogda-malenkuyu-pravku-bystree-vruchnuyu).
+
+| Где смотрели | Статья от 19 декабря | Статья от 20 декабря |
+| --- | --- | --- |
+| Публикация | 19.12.2026 | 20.12.2026 |
+| Запись в sitemap | Есть, `lastmod` 19.12 | Есть, `lastmod` 20.12 |
+| Последняя обработка карты сайта | 16.12.2026 | 16.12.2026 |
+| Как обнаружено | Ссылающаяся страница `https://orcaguide.ru/` | Не найдено |
+| Обход Googlebot | 20.12.2026 10:33:12, робот для смартфонов | Обхода не было |
+| Индексация | URL есть в индексе Google | URL неизвестен Google |
+| Canonical, выбранный Google | Совпадает с адресом статьи | Не определён |
+| Показы за 21.11–18.12 | 0 | 0 |
+
+Всего из шести выпусков от 18–20 декабря Google проиндексировал две статьи. Вторая, кроме статьи от 19 декабря, — [`codex-s-planom-i-bez`](/blog/codex-s-planom-i-bez): она опубликована 18 декабря, найдена по ссылке со страницы `/blog`, обход прошёл 18 декабря в 12:48:58. Четыре оставшихся выпуска — [`kak-obnovit-skrinshot-v-mdx`](/blog/kak-obnovit-skrinshot-v-mdx), [`kak-proverit-otchet-codex`](/blog/kak-proverit-otchet-codex), статья от 20 декабря и [`opisanie-pull-request-po-otchetu-agenta`](/blog/opisanie-pull-request-po-otchetu-agenta) — получили статус «URL неизвестен Google»: ссылающихся страниц и файлов sitemap Google в проверке не показал, обхода не было.
+
+## Что означает статус «URL неизвестен Google»
+
+Файл sitemap помогает поисковику находить адреса, но не гарантирует обход и индексацию. В [справке Google о файлах Sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview?hl=ru) прямо сказано, что наличие файла не гарантирует сканирование и индексацию всех указанных в нём объектов. В нашем случае карта сайта ещё не обрабатывалась после публикаций, поэтому новые адреса не могли получить подтверждение через неё.
+
+Две статьи попали в индекс через ссылки: одна была найдена на `https://orcaguide.ru/`, другая — на `/blog`. Остальные ссылки на сайте тоже есть, но Google обошёл только часть страниц. Это не ошибка canonical или сборки: у проиндексированных статей выбранный Google canonical совпал с адресом, а у остальных проверка не дошла до сканирования. [Инструмент проверки URL](https://support.google.com/webmasters/answer/9012289?hl=ru) в таком случае показывает «URL неизвестен Google» и предлагает запросить индексирование. Google предупреждает, что запрос не гарантирует появление в индексе, а обработка обычно занимает около дня и может затянуться.
+
+Показы в Search Console приходят с задержкой. В нашем срезе за 21.11–18.12.2026 фильтр по адресам, содержащим `https://orcaguide.ru/blog`, дал 46 показов и 0 кликов по 11 статьям и ленте `/blog`. За 18–19 декабря у шести новых статей показов не было. При этом сам отчёт был обновлён 3,5 часа назад, а последняя дата на графике — 19 декабря. Поэтому отсутствие показов у свежей публикации в первые дни ничего не говорит о её индексации. [Отчёт об эффективности Search Console](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что проверить, если статьи нет в Google
+
+1. Запросите прямой адрес и найдите `<link rel="canonical">`. Убедитесь, что ответ `200`, а canonical ведёт на саму статью.
+2. Проверьте `robots.txt`, метатег `robots` и запись `<loc>` в `sitemap.xml`.
+3. Откройте «Файлы Sitemap» в Search Console и посмотрите дату последней обработки и число выявленных страниц. Если карта обрабатывалась до публикации, дождитесь следующей обработки.
+4. Проверьте точный URL в «Проверке URL». Статус «URL неизвестен Google» означает, что страницу ещё не нашли; при необходимости нажмите «Запросить индексирование».
+5. Сверьте дату обновления в отчёте об эффективности. Показы за последние дни могут ещё не попасть в таблицу.
+
+В нашем опыте менять canonical или пересобирать sitemap не понадобилось. Достаточно было увидеть, что публикация прошла без ошибок, а Google ещё не дошёл до новых страниц. [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs) · [Почему страница открывается, а поисковая ссылка ведёт в другое место](/blog/pochemu-poiskovaya-ssylka-vedet-v-drugoe-mesto)
