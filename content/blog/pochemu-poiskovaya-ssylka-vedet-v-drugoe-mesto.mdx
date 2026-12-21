@@ -1,0 +1,99 @@
+---
+title: "Почему страница открывается, а поисковая ссылка ведёт в другое место"
+description: "На локальной сборке Next.js статья открылась с кодом 200, но canonical указывал на другую запись. Сверили canonical, sitemap, ссылку в ленте и переходы."
+publishedAt: "2026-12-21"
+rubric: "Рабочий процесс"
+draft: false
+---
+
+Если страница открывается по одному адресу, а из поиска читатель попадает на другой материал, проверьте canonical и цепочку переходов. В нашем учебном примере на локальной сборке Orca Guide статья вернула HTTP `200` и показала свой текст. При этом `<link rel="canonical">` на ней указывал на соседнюю статью, а обе записи присутствовали в `sitemap.xml`.
+
+## Как подготовили несовпадение
+
+Взяли отдельную копию репозитория на ревизии `2f80155`. Добавили в `content/blog/` две опубликованные записи с маркерами в тексте: `search-probe-open.mdx` и `search-probe-target.mdx`. Обе получили `draft: false` и разные даты, поэтому попали в ленту и карту сайта.
+
+Затем в учебной копии изменили настройку метаданных в `app/blog/[slug]/page.tsx`. Для маршрута `/blog/search-probe-open` поле `alternates.canonical` стало указывать на `/blog/search-probe-target` вместо адреса самой статьи. Остальные страницы сохранили обычное значение `post.url`. Так мы воспроизвели ошибку в метаданных, при которой маршрут работает, а основной адрес в HTML назначен другой странице.
+
+```tsx
+// Фрагмент учебной копии app/blog/[slug]/page.tsx
+alternates: {
+  canonical:
+    slug === "search-probe-open"
+      ? "/blog/search-probe-target"
+      : post.url,
+},
+```
+
+Собрали сайт командой `npm run build` и запустили готовую сборку на локальном порту:
+
+```sh
+npm run start -- --hostname 127.0.0.1 --port 3168
+```
+
+## Какие запросы сверили
+
+В другом терминале запросили страницу, её заголовок, canonical, ленту, карту сайта и адрес из canonical. Локальная сборка подставляет в canonical публичный домен из настроек сайта, поэтому сравнивать нужно путь, а не хост.
+
+```sh
+base=http://127.0.0.1:3168
+
+curl -sS -o /dev/null -w 'open %{http_code}\n' \
+  "$base/blog/search-probe-open"
+
+curl -sS "$base/blog/search-probe-open" |
+  grep -oE '<link rel="canonical"[^>]*>|<title>[^<]*</title>|MARKER-[a-z-]+'
+
+curl -sS "$base/blog" |
+  grep -oE 'href="[^"]*search-probe[^"]*"' | sort -u
+
+curl -sS "$base/sitemap.xml" |
+  grep -oE '<loc>[^<]*search-probe[^<]*</loc>'
+
+curl -sS -o /dev/null -w 'target %{http_code}\n' \
+  "$base/blog/search-probe-target"
+```
+
+Вывод показал три разных ответа на один вопрос «куда ведёт материал»:
+
+```text
+open 200
+<title>Учебная статья, которая открывается по своему адресу · Orca Guide</title>
+<link rel="canonical" href="https://orcaguide.ru/blog/search-probe-target"/>
+MARKER-search-probe-open
+href="/blog/search-probe-open"
+href="/blog/search-probe-target"
+<loc>https://orcaguide.ru/blog/search-probe-open</loc>
+<loc>https://orcaguide.ru/blog/search-probe-target</loc>
+target 200
+```
+
+| Где смотрели | Что нашли |
+| --- | --- |
+| Прямой запрос `/blog/search-probe-open` | `200`, заголовок и маркер первой статьи |
+| `link rel="canonical"` на этой странице | Путь `/blog/search-probe-target` |
+| Ссылка карточки в ленте `/blog` | `href="/blog/search-probe-open"` |
+| Карта сайта | Оба адреса, `search-probe-open` и `search-probe-target` |
+| Прямой запрос цели canonical | `200`, заголовок второй статьи |
+
+Отдельно проверили адрес со слешем в конце. `/blog/search-probe-open/` ответил `308` с заголовком `Location: /blog/search-probe-open`, то есть в этом примере редирект вёл на нужную статью и не был причиной расхождения.
+
+## Что означает итоговый адрес
+
+Сама страница открывается, потому что маршрут `/blog/search-probe-open` существует и возвращает `200`. Canonical сообщает поисковой системе, какой адрес считать основным для этого содержимого. Если в нём стоит другой путь, поисковик может выбрать для результата именно его и показать ссылку на другую статью. [Документация Google о canonical](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) считает canonical подсказкой, а не приказом: при противоречиях поисковик может проигнорировать поле, но полагаться на это в проверке сайта не стоит.
+
+Наличие адреса в `sitemap.xml` само по себе не подтверждает, что он выбран основным. В нашем примере в карту попали оба опубликованных файла, потому что генератор берёт все записи из `blogPosts`, не сверяя их с canonical. Поэтому карту сайта нужно смотреть вместе с HTML конкретной страницы. [Документация Next.js по sitemap](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap)
+
+Переход из ленты или из поисковой выдачи может вести по разным адресам. Чтобы подтвердить конечную точку, проверяйте всю цепочку: ссылку из навигации или выдачи, HTTP-статус, заголовок `Location` при редиректе и путь в canonical у открывшейся страницы. Для перехода с редиректами подойдёт вывод конечного URL:
+
+```sh
+curl -sSL -o /dev/null -w '%{http_code} %{url_effective}\n' \
+  "$base/blog/search-probe-open"
+```
+
+Если конечный URL совпадает со ссылкой, а canonical всё равно указывает на другую страницу, ищите источник метаданных. В Orca Guide canonical статьи задаётся в `app/blog/[slug]/page.tsx` через `alternates: { canonical: post.url }`. Шаблон с зашитым адресом или скопированное значение из соседней статьи дадут именно такое расхождение. [Документация Next.js по canonical](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#alternates)
+
+Этот случай отличается от переноса страницы: при переименовании старый URL отвечает редиректом, и конечный адрес меняется при переходе. Здесь же адрес остаётся прежним, а другой путь указан только в метаданных. [Как переименовать страницу и сохранить старые ссылки](/blog/kak-pereimenovat-stranitsu-nextjs) · [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs)
+
+## Вывод
+
+Ответ `200` подтверждает только доступность страницы. Если поисковая ссылка ведёт в другое место, сравните путь в canonical с адресом, который открыли, проверьте ссылку в ленте и запись в карте сайта, а затем исправьте источник метаданных и пересоберите сайт. В нашем учебном примере после такого сравнения было видно, что расхождение создал canonical, хотя маршрут, лента и карта сайта указывали на исходную статью.
