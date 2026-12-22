@@ -1,0 +1,131 @@
+---
+title: "Почему поиск по сайту не находит статьи блога"
+description: "В Orca Guide /api/search индексировал только справочник: запрос «патчи совпали» возвращал пустой массив. Добавили статьи блога в общий индекс Fumadocs и сверили ответ на production-сборке."
+publishedAt: "2026-12-22"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если поиск по сайту не находит статью блога, проверьте, какие страницы попадают в его индекс. В Orca Guide маршрут `/api/search` брал страницы только из справочника. На production-сборке 22 декабря 2026 года запрос «патчи совпали» вернул `[]`, хотя эта фраза есть в выпусках блога. В отдельной копии мы добавили статьи в тот же индекс Fumadocs. После правки первой на этот запрос пришла статья [`codex-s-planom-i-bez`](/blog/codex-s-planom-i-bez), а результаты справочника сохранили свои хлебные крошки.
+
+## Почему блог не попал в поиск
+
+В [маршруте поиска](https://github.com/rusakoff/orcaguide/blob/08796f495477639fa9b36ead6ef8232fc76566b6/app/api/search/route.ts) стоит `createFromSource(source, { language: "russian" })`. Этот вызов обходит страницы переданного источника. В `lib/source.ts` это коллекция `docs`, то есть только `content/docs`. Статьи блога лежат в отдельной коллекции `blog`: их читает [lib/blog.ts](https://github.com/rusakoff/orcaguide/blob/08796f495477639fa9b36ead6ef8232fc76566b6/lib/blog.ts), а список `blogPosts` отбрасывает черновики. В маршрут поиска этот список не передавали.
+
+В документации Fumadocs сказано, что `createFromSource` строит индекс по страницам источника, а `createSearchAPI` позволяет собрать индексы вручную. Каждой записи нужны `structuredData` и адрес страницы. [Как устроен поиск Fumadocs](https://www.fumadocs.dev/docs/headless/search/orama)
+
+## Что проверили до правки
+
+Взяли ревизию `08796f4` и на Next.js 16.2.11 с Fumadocs Core 16.12.1 собрали сайт и запустили production-сервер на порту 3181.
+
+```sh
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3181
+```
+
+Во втором терминале отправили запрос с кодированием кириллицы. Флаг `--get` отправляет параметры в строке запроса, а `--data-urlencode` кодирует пробелы и русские буквы.
+
+```sh
+curl -sS --get --data-urlencode 'query=патчи совпали' \
+  http://127.0.0.1:3181/api/search
+```
+
+Ответом был пустой JSON-массив `[]`. Другой запрос, «маленькую правку быстрее вручную», вернул 28 записей: страницы и фрагменты справочника, но ни одного URL с префиксом `/blog/`. В выдаче не было блога ни на одном из проверенных запросов.
+
+## Что изменили в отдельной копии
+
+На той же ревизии завели отдельный Git worktree и заменили `app/api/search/route.ts`. В одном индексе теперь лежат страницы справочника и опубликованные статьи блога.
+
+```ts
+import { findPath } from "fumadocs-core/page-tree";
+import { createSearchAPI } from "fumadocs-core/search/server";
+import { blogPosts } from "@/lib/blog";
+import { source } from "@/lib/source";
+
+function getBreadcrumbs(url: string) {
+  const tree = source.getPageTree();
+  const path = findPath(
+    tree.children,
+    (node) => node.type === "page" && node.url === url,
+  );
+  if (!path) return undefined;
+
+  path.pop();
+  const breadcrumbs: string[] = [];
+  if (typeof tree.name === "string") breadcrumbs.push(tree.name);
+  for (const segment of path) {
+    if (typeof segment.name === "string") breadcrumbs.push(segment.name);
+  }
+  return breadcrumbs;
+}
+
+export const { GET } = createSearchAPI("advanced", {
+  language: "russian",
+  indexes: () =>
+    Promise.all([
+      ...source.getPages().map(async (page) => ({
+        id: page.url,
+        title: page.data.title,
+        description: page.data.description,
+        url: page.url,
+        breadcrumbs: getBreadcrumbs(page.url),
+        structuredData: page.data.structuredData,
+      })),
+      ...blogPosts.map(async (post) => ({
+        id: post.url,
+        title: post.data.title,
+        description: post.data.description,
+        url: post.url,
+        breadcrumbs: ["Блог"],
+        structuredData: post.data.structuredData,
+      })),
+    ]),
+});
+```
+
+Функция `getBreadcrumbs` повторяет то, что `createFromSource` делал для справочника: находит путь страницы в дереве и собирает названия разделов. Для статей блога хлебные крошки заданы вручную — `["Блог"]`. Поле `structuredData` уже есть в данных обеих коллекций, поэтому дополнительные парсеры не понадобились.
+
+Сначала мы проверили вариант с двумя серверами и склеиванием ответов. В нём материалы блога шли после результатов справочника: на запрос «маленькую правку быстрее вручную» в начале списка оставались страницы документации. Общий индекс ранжирует обе коллекции вместе, поэтому первым результатом стала нужная статья.
+
+## Проверка после правки
+
+В копии выполнили `npm run types:check` и `npm run build`, затем подняли сервер на порту 3182 и повторили запрос.
+
+```sh
+npm run start -- --hostname 127.0.0.1 --port 3182
+```
+
+```sh
+curl -sS --get --data-urlencode 'query=патчи совпали' \
+  http://127.0.0.1:3182/api/search
+```
+
+В ответе 11 записей. Первая выглядит так:
+
+```json
+{
+  "id": "/blog/codex-s-planom-i-bez",
+  "type": "page",
+  "content": "Нужен ли Codex план перед небольшой правкой",
+  "breadcrumbs": ["Блог"],
+  "url": "/blog/codex-s-planom-i-bez"
+}
+```
+
+Все проверенные запросы вели к страницам блога:
+
+| Запрос | До правки | После правки |
+| --- | --- | --- |
+| `патчи совпали` | `[]` | 11 записей, первая — `/blog/codex-s-planom-i-bez` |
+| `маленькую правку быстрее вручную` | 28 записей, страниц блога — 0 | 75 записей, первая — `/blog/kogda-malenkuyu-pravku-bystree-vruchnuyu` |
+| `описание pull request` | 56 записей, страниц блога — 0 | 85 записей, первая — `/blog/opisanie-pull-request-po-otchetu-agenta` |
+
+Число записей включает отдельные заголовки и текстовые фрагменты, поэтому оно больше числа страниц. Результаты справочника при этом не пропали: на запрос «удалить git worktree после merge» по-прежнему вернулась страница `/docs/review/github` с хлебными крошками `["ОРКА · База", "Ревью и отправка кода"]`, а на запрос «поиск» — `/docs/agents/session-history` с крошками `["ОРКА · База", "Работа с агентами"]`. Страницы блога получили свои крошки `["Блог"]`.
+
+## Что учесть перед переносом правки
+
+Опыт шёл в отдельной копии, основную ветку Orca Guide мы не меняли. Проверка охватила JSON маршрута `/api/search`; сам диалог поиска и его подпись не проверяли. В `app/layout.tsx` строка перевода по-прежнему гласит «Поиск по документации». Если включать блог в выдачу, подпись стоит заменить на «Поиск по сайту», иначе читатель не будет знать, что искать можно и по статьям.
+
+Если поиск по сайту не находит статью блога, сначала запросите `/api/search` напрямую с фразой из текста, которой нет в справочнике. Пустой массив при наличии фразы в MDX указывает на то, что страница не попала в индекс. После добавления коллекций в индекс повторите запрос, проверьте первый URL и убедитесь, что прежние разделы справочника остались в выдаче. [Как проверить правку без автотестов](/blog/kak-proverit-pravku-bez-avtotestov) · [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs)
