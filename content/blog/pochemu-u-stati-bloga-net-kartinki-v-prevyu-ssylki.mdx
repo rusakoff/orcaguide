@@ -1,0 +1,116 @@
+---
+title: "Почему у статьи блога нет картинки в превью ссылки"
+description: "В HTML статьи Orca Guide не было og:image и twitter:image, хотя у документации они есть. Причиной оказался объект openGraph в metadata Next.js. Проверили исправление на локальной сборке."
+publishedAt: "2026-12-22"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если при отправке ссылки на статью блога в мессенджер или соцсеть показываются заголовок и описание, но нет картинки, проверьте теги `og:image` и `twitter:image` в HTML самой статьи. В Orca Guide 22 декабря 2026 года у опубликованного материала `/blog/dlinnyy-zagolovok-stati-na-mobilnom` страница вернула `200`, canonical указывал на неё же, а вот этих двух тегов в ответе не было. У страницы документации `/docs/agents/codex` и главной сайта картинка для превью присутствовала.
+
+## Что проверили на публичном сайте
+
+Запросили несколько адресов Orca Guide и отобрали из HTML теги Open Graph и Twitter. Команда запускается из любого каталога с `curl` и `grep`.
+
+```sh
+for path in / /blog /blog/dlinnyy-zagolovok-stati-na-mobilnom /docs/agents/codex; do
+  echo "== $path"
+  curl -sS "https://orcaguide.ru$path" |
+    grep -oE '<meta[^>]*(og:image|twitter:image|og:type)[^>]*>'
+done
+```
+
+Для двух статей вывод различался:
+
+```text
+== /blog/dlinnyy-zagolovok-stati-na-mobilnom
+<meta property="og:type" content="article"/>
+
+== /docs/agents/codex
+<meta property="og:image" content="https://orcaguide.ru/og/docs/agents/codex/image.png"/>
+<meta property="og:type" content="article"/>
+<meta name="twitter:image" content="https://orcaguide.ru/og/docs/agents/codex/image.png"/>
+```
+
+| Адрес | `og:type` | `og:image` | `twitter:image` |
+| --- | --- | --- | --- |
+| `/` | `website` | есть | есть |
+| `/blog` | `website` | нет | нет |
+| `/blog/dlinnyy-zagolovok-stati-na-mobilnom` | `article` | нет | нет |
+| `/docs/agents/codex` | `article` | есть | есть |
+
+`og:image` задаёт изображение для превью ссылки в протоколе Open Graph, `twitter:image` — карточку для X. Без этих тегов клиент показывает текстовый блок без картинки, даже если сама страница и её canonical в порядке. [Описание Open Graph](https://ogp.me/)
+
+## Где терялись теги
+
+В `app/layout.tsx` корневой `metadata` задаёт картинку `/opengraph-image` для `openGraph` и `twitter`. Страница статьи в `app/blog/[slug]/page.tsx` строит собственный объект метаданных через `generateMetadata` и указывает в нём `title`, `description`, `url` и `publishedTime`, но не передаёт `images`.
+
+В [документации Next.js по metadata](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#merging) сказано, что области маршрута объединяются поверхностно: вложенные поля, включая `openGraph` и `twitter`, перезаписываются значением из последнего сегмента. Поэтому объект из `page.tsx` заменил корневой целиком вместе с картинкой, а не дополнил его. У справочника `/docs/agents/codex` поле `images` заполнено в `app/docs/[[...slug]]/page.tsx`, поэтому там теги остались.
+
+У ленты `/blog` в `app/blog/page.tsx` та же причина: её `openGraph` и `twitter` заданы без `images`, и картинки в HTML нет.
+
+## Как проверили исправление
+
+Взяли ревизию Orca Guide `8e1b1ad` в отдельном рабочем дереве Git и добавили `images` в оба объекта `generateMetadata` страницы статьи. В `openGraph` передали объект с путём `/opengraph-image` и размерами 1200 × 630, в `twitter` — тот же путь строкой. Основную ветку репозитория не меняли: опыт шёл в отдельной копии.
+
+```diff
+--- a/app/blog/[slug]/page.tsx
++++ b/app/blog/[slug]/page.tsx
+     openGraph: {
+       type: "article",
+       title,
+       description,
+       url: post.url,
+       publishedTime: new Date(publishedAt).toISOString(),
++      images: [
++        {
++          url: "/opengraph-image",
++          width: 1200,
++          height: 630,
++          alt: "Orca Guide, документация Orca ADE на русском языке",
++        },
++      ],
++    },
++    twitter: {
++      card: "summary_large_image",
++      title,
++      description,
++      images: ["/opengraph-image"],
+     },
+-    twitter: { card: "summary_large_image", title, description },
+```
+
+Затем собрали сайт и запустили production-сборку на локальном порту:
+
+```sh
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3172
+```
+
+В другом терминале запросили ту же статью и соседний выпуск:
+
+```sh
+curl -sS http://127.0.0.1:3172/blog/dlinnyy-zagolovok-stati-na-mobilnom |
+  grep -oE '<meta[^>]*(og:image|twitter:image)[^>]*>'
+```
+
+```text
+<meta property="og:image" content="https://orcaguide.ru/opengraph-image"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Orca Guide, документация Orca ADE на русском языке"/>
+<meta name="twitter:image" content="https://orcaguide.ru/opengraph-image"/>
+```
+
+`next start` подставил в относительный путь публичный домен из `metadataBase`. Обе статьи получили одинаковые теги, а `https://orcaguide.ru/opengraph-image` вернул `200` с `content-type: image/png` — именно этот адрес уже использовался на главной. У `/blog` в проверенной копии теги по-прежнему отсутствовали, потому что `app/blog/page.tsx` в эксперименте не правили.
+
+## Что проверить перед публикацией
+
+1. Запросите HTML статьи и убедитесь, что в нём есть обязательные `og:image` и `twitter:image`, а не только `og:title` и `og:description`.
+2. Проверьте адрес из `og:image`: он должен открываться с кодом `200` и отдавать `image/png` или `image/jpeg`. [Правила файла изображения Open Graph в Next.js](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image)
+3. Сверьте `canonical` и заголовок: добавление картинки не должно менять основной адрес статьи.
+4. Если у сайта есть общая карточка, как `/opengraph-image` в Orca Guide, передайте её в `generateMetadata` статьи явно. Для отдельной картинки на каждый выпуск понадобится динамический маршрут вроде `/og/docs/...`, который уже строится для справочника.
+
+Ответ `200` и правильный canonical подтверждают доступность и основной адрес страницы, но не наличие превью. В нашем случае картинка пропала из-за перезаписанного объекта `openGraph`, а возврат двух полей `images` восстановил теги на локальной сборке без изменения изображения и шаблона. [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs) · [Чем отличаются next dev, next build и next start](/blog/nextjs-dev-build-start)
