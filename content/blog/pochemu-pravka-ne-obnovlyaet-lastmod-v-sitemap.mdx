@@ -1,0 +1,129 @@
+---
+title: "Почему правка статьи не обновляет lastmod в sitemap"
+description: "Добавили абзац в опубликованную статью Orca Guide и пересобрали сайт: текст обновился, а lastmod в sitemap остался прежним. В отдельной копии поле updatedAt изменило дату в карте сайта и dateModified."
+publishedAt: "2026-12-23"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если дополнить уже опубликованную статью, дата обновления в `sitemap.xml` может не измениться. В Orca Guide 23 декабря 2026 года мы добавили абзац в статью от 21 декабря и пересобрали сайт. Новый текст появился на странице, а у её записи в sitemap по-прежнему стоял `<lastmod>2026-12-21T00:00:00.000Z</lastmod>`. Причина не в кеше сборки: генератор карты сайта берёт дату из поля `publishedAt`, а отдельного поля для даты обновления в схеме блога нет.
+
+## Что проверили
+
+Мы взяли отдельное рабочее дерево Git от коммита Orca Guide `a4eac9e`, собрали сайт на Next.js 16.2.11 и запустили production-сервер на порту `3195`.
+
+```sh
+probe=$(mktemp -d)
+git worktree add --detach "$probe/repo" a4eac9e
+cd "$probe/repo"
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3195
+```
+
+Во втором терминале дописали в конец `content/blog/pochemu-novoy-stati-net-v-google.mdx` учебную строку, пересобрали сайт и подняли сервер на порту `3196`.
+
+```sh
+printf '\nУчебная правка для проверки даты обновления: MARKER-LASTMOD-20261223.\n' \
+  >> content/blog/pochemu-novoy-stati-net-v-google.mdx
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3196
+```
+
+После правки запросили карту сайта и саму статью.
+
+```sh
+base=http://127.0.0.1:3196
+curl -sS "$base/sitemap.xml" |
+  grep -A1 'pochemu-novoy-stati-net-v-google'
+curl -sS "$base/blog/pochemu-novoy-stati-net-v-google" |
+  grep -oE 'MARKER-LASTMOD-[0-9]+|"date(Publish|Modifi)ed":"[^"]*"'
+```
+
+В ответе нашлась учебная метка, а даты остались прежними:
+
+```text
+<loc>https://orcaguide.ru/blog/pochemu-novoy-stati-net-v-google</loc>
+<lastmod>2026-12-21T00:00:00.000Z</lastmod>
+MARKER-LASTMOD-20261223
+"datePublished":"2026-12-21"
+```
+
+Поля `dateModified` в разметке статьи не было. Публичная страница 23 декабря отвечала `200`, а её `lastmod` в `orcaguide.ru/sitemap.xml` тоже был за 21 декабря. Сам опыт шёл в отдельной копии, поэтому опубликованную статью мы не меняли.
+
+## Откуда берётся дата в карте сайта
+
+В [`app/sitemap.ts`](https://github.com/rusakoff/orcaguide/blob/a4eac9e7f77f868f41fc09e90d8cfae03e2fd8a9/app/sitemap.ts) для каждой статьи блога указано `lastModified: new Date(post.data.publishedAt)`. Поле `publishedAt` задаётся в MDX и не меняется при редактировании текста. В [схеме коллекции](https://github.com/rusakoff/orcaguide/blob/a4eac9e7f77f868f41fc09e90d8cfae03e2fd8a9/source.config.ts) у блога есть `publishedAt`, `rubric`, `draft` и `examplesFor`, но нет поля для даты обновления.
+
+Та же дата публикации попадает в машиночитаемую разметку страницы: в `BlogPosting` указано `datePublished: publishedAt`, а времени изменения нет. Видимая строка под заголовком тоже строится из `publishedAt`. Поэтому правка текста обновляет HTML статьи, но не даёт ни карте сайта, ни поисковику нового сигнала о дате изменения.
+
+`lastmod` подсказывает поисковому роботу, когда стоит переобойти страницу. [Google учитывает её, если дата соответствует реальному значимому изменению](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap#lastmod), и может игнорировать, если значение всегда одинаковое или заведомо устаревшее. Это не гарантия обхода, но при содержательной правке дату лучше передавать верно.
+
+## Что изменили в отдельной копии
+
+На той же ревизии добавили в схему блога необязательное поле `updatedAt` и указали дату правки в записи статьи. В карте сайта и разметке `BlogPosting` появилось запасное значение на случай, если поля нет.
+
+```diff
+--- a/source.config.ts
++++ b/source.config.ts
+     publishedAt: pageSchema.shape.title.date(),
++    updatedAt: pageSchema.shape.title.date().optional(),
+     rubric: pageSchema.shape.title.min(1),
+
+--- a/app/sitemap.ts
++++ b/app/sitemap.ts
+   const latestBlogDate = latestBlogPost
+-    ? new Date(latestBlogPost.data.publishedAt)
++    ? new Date(latestBlogPost.data.updatedAt ?? latestBlogPost.data.publishedAt)
+     : undefined;
+...
+     ...blogPosts.map((post) => ({
+       url: new URL(post.url, siteUrl).toString(),
+-      lastModified: new Date(post.data.publishedAt),
++      lastModified: new Date(post.data.updatedAt ?? post.data.publishedAt),
+     })),
+
+--- a/app/blog/[slug]/page.tsx
++++ b/app/blog/[slug]/page.tsx
+-  const { body: MDX, title, description, publishedAt, rubric } = post.data;
++  const { body: MDX, title, description, publishedAt, updatedAt, rubric } =
++    post.data;
+...
+             datePublished: publishedAt,
++            dateModified: updatedAt ?? publishedAt,
+             articleSection: rubric,
+```
+
+В начале отредактированного MDX к `publishedAt: "2026-12-21"` добавили строку `updatedAt: "2026-12-23"`. Затем выполнили `npm run types:check` и `npm run build`, запустили сервер на порту `3197` и повторили запросы.
+
+```sh
+base=http://127.0.0.1:3197
+curl -sS "$base/sitemap.xml" |
+  grep -A1 'pochemu-novoy-stati-net-v-google'
+curl -sS "$base/sitemap.xml" |
+  grep -A1 'poisk-po-saytu-ne-nahodit-stati-bloga'
+curl -sS "$base/blog/pochemu-novoy-stati-net-v-google" |
+  grep -oE '"date(Publish|Modifi)ed":"[^"]*"'
+```
+
+| Что проверили | До правки | После правки с `updatedAt` |
+| --- | --- | --- |
+| `lastmod` у изменённой статьи | `2026-12-21T00:00:00.000Z` | `2026-12-23T00:00:00.000Z` |
+| `datePublished` в `BlogPosting` | `2026-12-21` | `2026-12-21` |
+| `dateModified` в `BlogPosting` | Не задано | `2026-12-23` |
+| `lastmod` у соседней статьи без `updatedAt` | `2026-12-22T00:00:00.000Z` | `2026-12-22T00:00:00.000Z` |
+| Видимая дата под заголовком | 21 декабря 2026 г. | 21 декабря 2026 г. |
+
+Соседняя статья [`poisk-po-saytu-ne-nahodit-stati-bloga`](/blog/poisk-po-saytu-ne-nahodit-stati-bloga) служила контролем: её файл не меняли, и дата в sitemap осталась прежней. У изменённой страницы текст с меткой сохранился, а дата публикации и видимая дата не поменялись. Пометку «Обновлено» в интерфейсе мы не добавляли: в этом опыте менялись только карта сайта и машиночитаемая разметка. [Свойства BlogPosting в Schema.org](https://schema.org/BlogPosting)
+
+## Как проверить дату обновления у себя
+
+1. Для содержательной правки ставьте рядом с `publishedAt` дату `updatedAt` в формате `YYYY-MM-DD` в кавычках. Не меняйте `publishedAt` и адрес статьи, если редакция не меняет саму публикацию. [Как устроены даты и сортировка в ленте](/blog/sortirovka-statey-po-date-nextjs)
+2. Проверьте, что генератор sitemap берёт `updatedAt ?? publishedAt`, а не только дату публикации. [Next.js: file convention sitemap](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap)
+3. Пересоберите сайт и запросите `sitemap.xml` с `grep -A1` по адресу статьи. Сравните дату с соседней статьёй, которую не редактировали.
+4. В HTML статьи найдите `datePublished` и `dateModified`. Если меняли только форматирование, дату обновления лучше не трогать: она должна указывать на значимую правку.
+5. Новая дата в sitemap не заставляет поисковик сразу переобойти страницу. Проверить обход и индексацию можно только в Search Console. [Почему статья может быть в sitemap, но ещё не в Google](/blog/pochemu-novoy-stati-net-v-google)
+
+В нашем опыте без поля `updatedAt` правка не меняла `lastmod`, а в отдельной копии схема, карта сайта и `dateModified` стали отражать дату изменения. Код сайта в основном репозитории в этом эксперименте не менялся. [Как предложить правку в Orca Guide](/docs/community/how-to-contribute)
