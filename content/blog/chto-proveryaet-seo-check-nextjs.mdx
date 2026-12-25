@@ -1,0 +1,84 @@
+---
+title: "Что проверяет npm run seo:check на production-сборке Next.js"
+description: "Запустили npm run seo:check на 138 адресах Orca Guide. Проверили, как скрипт реагирует на дубли title и description и на чужой canonical при HTTP 200."
+publishedAt: "2026-12-25"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+После `npm run build` команда `npm run seo:check` проходит по адресам из `/sitemap.xml`, запрашивает их HTML и сверяет canonical, H1, title, description, запреты индексации и состав `/llms.txt` с `/llms-full.txt`. В Orca Guide 25 декабря 2026 года она проверила 138 адресов. Учебная статья с дублем заголовка, с дублем описания или с чужим canonical собралась без ошибок и вернула `200`, но `seo:check` завершилась с кодом `1` и назвала проблемный адрес.
+
+## Как запустили проверку
+
+Взяли отдельное рабочее дерево от ревизии Orca Guide `6a63425` и собрали production-версию на Next.js `16.2.11` с Node.js `24.24.0`.
+
+```sh
+git worktree add --detach /tmp/orca-seo-check 6a63425
+cd /tmp/orca-seo-check
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3210
+```
+
+Во втором терминале запросили ленту и запустили проверку с адресом локального сервера:
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3210/blog
+npm run seo:check -- http://127.0.0.1:3210
+```
+
+Лента ответила `200`, а скрипт вывел:
+
+```text
+Проверено URL из sitemap — 138. Статей блога со ссылками из справочника — 19.
+```
+
+Без аргумента `seo:check` обращается к `http://localhost:3000`. Для опубликованного сайта в README указан запуск с публичным адресом: `npm run seo:check -- https://orcaguide.ru`. [Раздел README о проверке публикации](https://github.com/rusakoff/orcaguide/blob/6a634254e940c2ff85fa80e300e0e47e332b500e/README.md#связи-и-проверка-публикации)
+
+## Что сверяет скрипт
+
+Логика находится в [`scripts/check-seo.mjs`](https://github.com/rusakoff/orcaguide/blob/6a634254e940c2ff85fa80e300e0e47e332b500e/scripts/check-seo.mjs). Сначала он читает `/sitemap.xml`: проверяет, что там есть `/docs` и адреса не повторяются. Затем для каждого URL из карты сайта запрашивает HTML и сверяет теги.
+
+| Проверка | Что должно совпасть |
+| --- | --- |
+| Доступность | Ответ `200` и заголовок `x-robots-tag` без `noindex` |
+| Canonical | `<link rel="canonical">` указывает на адрес из sitemap, а не на соседнюю страницу |
+| Заголовки | В HTML ровно один `<h1>`, title и meta description заполнены и не повторяются на других страницах сайта |
+| Индексация | В meta-тегах `robots`, `googlebot` и `yandex` нет `noindex` или `none` |
+| Текстовые каталоги | Состав `/llms.txt` и `/llms-full.txt` совпадает со списком страниц справочника и блога из sitemap |
+| Связи блога | Каждая ссылка вида `/blog/...` на страницах справочника есть в sitemap; число таких статей попадёт в итоговую строку |
+| Markdown | `/docs/agents/codex` отдаёт текст при `Accept: text/markdown`, а адрес с `.md` возвращает тот же ответ |
+
+Проверки идут по собранному HTML, поэтому запускать команду нужно после `npm run build` и при работающем сервере `npm run start`. При ошибке скрипт останавливается на первой проблеме и печатает адрес и имя поля.
+
+## Три учебные поломки
+
+В том же рабочем дереве добавили временный файл `content/blog/seo-check-probe.mdx` с датой `2026-12-02`, собрали сайт и подняли сервер заново. Адрес статьи во всех трёх опытах отвечал `200`, а `npm run build` завершался с кодом `0`.
+
+| Что изменили в учебной копии | Код `seo:check` | Сообщение |
+| --- | ---: | --- |
+| Поставили title существующей статьи «Что записывать в отчёт о работе ИИ-агента» | `1` | `AssertionError [ERR_ASSERTION]: /blog/seo-check-probe title` |
+| Оставили свой title, но скопировали description той же статьи | `1` | `AssertionError [ERR_ASSERTION]: /blog/seo-check-probe description` |
+| Вернули своё описание и подменили canonical только для новой статьи | `1` | `AssertionError [ERR_ASSERTION]: /blog/seo-check-probe canonical` |
+
+В третьем опыте в `app/blog/[slug]/page.tsx` временно заменили вычисление canonical:
+
+```tsx
+alternates: {
+  canonical: slug === "seo-check-probe" ? "/blog" : post.url,
+},
+```
+
+Скрипт показал обе части расхождения: в HTML стоял `https://orcaguide.ru/blog`, а ожидался `https://orcaguide.ru/blog/seo-check-probe`. Сборка Next.js такой код не отклоняет: тип поля соблюдён, страница рендерится, поэтому `200` и успешный `build` сами по себе не подтверждают правильный основной адрес. [Документация Next.js по metadata и canonical](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#alternates)
+
+При дубле заголовка или описания сообщение укажет тот адрес, который скрипт встретил вторым в порядке обхода. Мы специально дали учебной статье более раннюю дату, чем у исходной записи, чтобы ошибка указывала на учебный файл. Если новая статья окажется свежее и встанет раньше, в тексте ошибки будет адрес статьи, которая уже была опубликована.
+
+## Что остаётся проверить вручную
+
+`seo:check` проверяет метаданные и список страниц, но не заменяет проверку поисковой выдачи и превью ссылок. Например, теги `og:image` и `twitter:image` в его условия не входят: у статьи блога они могут отсутствовать, а `seo:check` при этом пройдёт. [Почему у статьи блога нет картинки в превью ссылки](/blog/pochemu-u-stati-bloga-net-kartinki-v-prevyu-ssylki) А показать, что страницу уже обошёл Google, может только Search Console. [Почему новой статьи нет в Google, хотя она есть в sitemap](/blog/pochemu-novoy-stati-net-v-google)
+
+После правки метаданных пересоберите сайт, повторите `npm run seo:check` на локальном сервере, а после публикации проверьте `https://orcaguide.ru`. Если сайт отвечает `200`, но canonical или состав каталогов не совпадает, исправляйте источник метаданных и пересобирайте проект, прежде чем отправлять изменения в основную ветку.
+
+Учебный файл и правку canonical после опытов удалили. Временное дерево `/tmp/orca-seo-check` в репозиторий не попало.
