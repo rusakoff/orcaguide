@@ -1,0 +1,152 @@
+---
+title: "Почему архив релизов Orca получает показы в Google без кликов"
+description: "Архив /docs/updates/releases заканчивался v1.4.294, а GitHub Releases уже показывал v1.4.323. В отдельной копии добавили 26 релизов и проверили title, description, canonical и production-сборку."
+publishedAt: "2026-12-26"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/updates/releases
+  - /docs/updates
+---
+
+Архив релизов Orca на 26 декабря 2026 года отставал от GitHub Releases на 26 стабильных релизов. Страница [`/docs/updates/releases`](/docs/updates/releases) заканчивалась [v1.4.294](https://github.com/stablyai/orca/releases/tag/v1.4.294) от 7 декабря, а в официальной ленте уже вышел [v1.4.323](https://github.com/stablyai/orca/releases/tag/v1.4.323) от 25 декабря.
+
+При этом в Google Search Console у страницы было 43 показа и 0 кликов за 26.11–23.12.2026. Разбивка по запросам видна только для 4 показов из 43. Поэтому отставание архива объясняет, почему на странице не было свежих релизов, но не доказывает причину нулевого CTR.
+
+## Что показала Search Console
+
+Данные взяты из отчёта «Эффективность» Google Search Console за 26.11–23.12.2026, веб-поиск. Для сравнения рядом стоит обзор обновлений `/docs/updates`.
+
+| Адрес | Показы | Клики | CTR | Средняя позиция |
+| --- | ---: | ---: | ---: | ---: |
+| `/docs/updates/releases` | 43 | 0 | 0 % | 5,5 |
+| `/docs/updates` | 79 | 5 | 6,3 % | 6,8 |
+
+Во вкладке «Запросы» с фильтром по `/docs/updates/releases` нашлись три строки:
+
+| Запрос | Показы | Клики | Позиция |
+| --- | ---: | ---: | ---: |
+| `orca releases` | 2 | 0 | 9,5 |
+| `orca release` | 1 | 0 | 7 |
+| `orcaguide.ru` | 1 | 0 | 1 |
+
+Эти три запроса дали 4 показа из 43. Остальные Google в таблице запросов не разбил. Средняя позиция 5,5 не гарантирует переход, а по двум показам нельзя судить о странице целиком. [Справка Search Console об отчёте «Эффективность»](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что было в архиве и в GitHub Releases
+
+У страницы архива в MDX стояли заголовок «Архив релизов Orca за июль–декабрь 2026», описание «Все стабильные релизы Orca с 25 июля по 7 декабря и прямые ссылки на их официальные заметки.» и `verifiedAt: "2026-12-07"`. В таблицах было 121 ссылка на релизы, последняя — `v1.4.294` от 07.12.
+
+На публичном сайте 26 декабря обе страницы отвечали `200`, а canonical указывал на собственные адреса:
+
+```text
+https://orcaguide.ru/docs/updates
+https://orcaguide.ru/docs/updates/releases
+```
+
+В `sitemap.xml` у обеих стоял `<lastmod>2026-12-07T00:00:00.000Z</lastmod>`. В HTML архива по-прежнему был последний релиз `v1.4.294`, а у `/docs/updates` — та же дата 7 декабря и версия `v1.4.294`.
+
+Официальную ленту проверили через GitHub API и GitHub CLI:
+
+```sh
+curl -sS -H 'Accept: application/vnd.github+json' \
+  https://api.github.com/repos/stablyai/orca/releases/latest |
+  jq -c '{tag: .tag_name, published: .published_at, prerelease: .prerelease}'
+
+gh release view v1.4.323 -R stablyai/orca \
+  --json tagName,publishedAt,isPrerelease,isDraft,name,url
+```
+
+```text
+{"tag":"v1.4.323","published":"2026-12-25T17:04:15Z","prerelease":false}
+{"isDraft":false,"isPrerelease":false,"name":"v1.4.323","publishedAt":"2026-12-25T17:04:15Z","tagName":"v1.4.323","url":"https://github.com/stablyai/orca/releases/tag/v1.4.323"}
+```
+
+Чтобы пересчитать стабильные релизы после 7 декабря, отфильтровали релизы без флагов `draft` и `prerelease` с тегами вида `v*`:
+
+```sh
+gh api --paginate 'repos/stablyai/orca/releases?per_page=100' \
+  --jq '.[] | select(.draft == false and .prerelease == false and (.tag_name | startswith("v"))) | [.tag_name, .published_at] | @tsv' |
+  awk '$2 >= "2026-12-08" && $2 < "2026-12-26"' | wc -l
+```
+
+Команда вернула `26`. Это стабильные релизы с `v1.4.297` по `v1.4.323` за 8–25 декабря. Вместе с прежними 121 в архиве должно быть 147 записей. Мобильные предрелизы с тегами `android-*` и `mobile-ios-*` в подсчёт не входили. [Официальная лента Orca — GitHub Releases](https://github.com/stablyai/orca/releases)
+
+## Проверка на отдельной копии
+
+Взяли ревизию Orca Guide `a4c3e84` в отдельное рабочее дерево Git, установили зависимости и собрали production-версию на Next.js 16.2.11. Сервер запустили на порту `3200`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-38 a4c3e84
+cd /tmp/orca-exp-38
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3200
+```
+
+До правки запросили HTML архива и обзора:
+
+```sh
+for path in releases updates; do
+  curl -sS "http://127.0.0.1:3200/docs/updates/$path" > "/tmp/before-$path.html"
+done
+grep -oE '<title>[^<]+|<meta name="description"[^>]*>|<link rel="canonical"[^>]*>' \
+  /tmp/before-releases.html
+```
+
+В том же worktree обновили только `content/docs/updates/releases.mdx`: поменяли `description`, поставили `verifiedAt: "2026-12-26"`, заменили счётчики 121 и 9 на 147 и 35 и добавили 18 строк таблицы за 8–25 декабря. Заголовок, имя файла и адрес не трогали. После `npm run types:check` и `npm run build` подняли сервер на порту `3201` и повторили запросы.
+
+```diff
+-description: "Все стабильные релизы Orca с 25 июля по 7 декабря и прямые ссылки на их официальные заметки."
++description: "Все стабильные релизы Orca с 25 июля по 25 декабря 2026 года и прямые ссылки на их официальные заметки."
+-verifiedAt: "2026-12-07"
++verifiedAt: "2026-12-26"
+...
+-Архив содержит **121 стабильный GitHub-релиз** с **25 июля по 7 декабря 2026 года** включительно.
++Архив содержит **147 стабильных GitHub-релизов** с **25 июля по 25 декабря 2026 года** включительно.
+...
++| 25.12 | [v1.4.323](https://github.com/stablyai/orca/releases/tag/v1.4.323) |
++| 24.12 | [v1.4.322](https://github.com/stablyai/orca/releases/tag/v1.4.322) |
+```
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| HTTP-ответ `/docs/updates/releases` | `200` | `200` |
+| `<title>` | «Архив релизов Orca за июль–декабрь 2026 · Orca Guide» | Без изменений |
+| `description` и `og:description` | «…с 25 июля по 7 декабря и прямые ссылки…» | «…с 25 июля по 25 декабря 2026 года и прямые ссылки…» |
+| Последняя версия в HTML | `v1.4.294` | `v1.4.323` |
+| Ссылок на теги релизов | 121 | 147 |
+| Видимая дата «Обновлено» | 7 декабря 2026 г. | 26 декабря 2026 г. |
+| `dateModified` в разметке | `2026-12-07T00:00:00.000Z` | `2026-12-26T00:00:00.000Z` |
+| `lastmod` в sitemap | `2026-12-07T00:00:00.000Z` | `2026-12-26T00:00:00.000Z` |
+| canonical | `https://orcaguide.ru/docs/updates/releases` | Без изменений |
+| `/docs/updates` (контроль) | `200`, версия `v1.4.294`, `verifiedAt` 07.12 | Без изменений |
+
+Фрагмент HTML архива до и после правки:
+
+```html
+<!-- до -->
+<title>Архив релизов Orca за июль–декабрь 2026 · Orca Guide</title>
+<meta name="description" content="Все стабильные релизы Orca с 25 июля по 7 декабря и прямые ссылки на их официальные заметки."/>
+<link rel="canonical" href="https://orcaguide.ru/docs/updates/releases"/>
+
+<!-- после -->
+<title>Архив релизов Orca за июль–декабрь 2026 · Orca Guide</title>
+<meta name="description" content="Все стабильные релизы Orca с 25 июля по 25 декабря 2026 года и прямые ссылки на их официальные заметки."/>
+<link rel="canonical" href="https://orcaguide.ru/docs/updates/releases"/>
+```
+
+Адрес и canonical остались прежними: заголовок уже называл июль–декабрь, а свежие даты появились в описании и таблицах. Контрольная страница `/docs/updates` не менялась, поэтому её `lastmod` остался за 7 декабря. Если переносить обновление архива в основную ветку, дату `verifiedAt` и счётчики стоит брать по состоянию ленты на день правки: релизы в GitHub выходят почти ежедневно. Обзор `/docs/updates` придётся обновлять отдельно, потому что там своя сводка изменений и своя версия. [Как устроен файл MDX с метаданными](/blog/proverka-publikatsii-nextjs)
+
+## Что из этого следует
+
+Проверка подтвердила два разных факта. Архив действительно отставал от GitHub Releases на 26 стабильных релизов, и в отдельной копии его можно обновить без смены URL, заголовка и canonical. Нулевой CTR при этом остался наблюдением из Search Console, а не измеренным следствием отставания: видимых запросов всего на 4 показа из 43, и после правки страницы Google ещё должен переобойти её и обновить сниппет.
+
+Порядок проверки для похожей страницы:
+
+1. Запросите публичный URL и сохраните `<title>`, `meta description`, canonical и версию в HTML.
+2. Сверьте последнюю версию и дату с официальным источником через API или `gh release view`, затем пересчитайте пропущенные стабильные релизы.
+3. Обновите страницу в отдельной копии: `verifiedAt`, описание, счётчики и таблицы. Заголовок и URL меняйте только тогда, когда изменилась сама тема страницы.
+4. Запустите `npm run types:check` и `npm run build`, затем сравните HTML, canonical и `lastmod` до и после. Соседнюю страницу оставьте контролем.
+5. Смотрите результат в Search Console после следующего обхода. Локальная сборка подтверждает только разметку и маршрут, но не показы и клики. [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs) · [Почему страница справочника получает показы в Google без кликов](/blog/pochemu-stranitsa-spravochnika-bez-klikov) · [Почему новой статьи нет в Google, хотя она есть в sitemap](/blog/pochemu-novoy-stati-net-v-google)
+
+Правку архива оставили в отдельном worktree: в этом выпуске опубликована статья, а сама страница `/docs/updates/releases` в основной ветке не менялась. [Архив релизов Orca](/docs/updates/releases) · [Обновления Orca](/docs/updates)
