@@ -1,0 +1,155 @@
+---
+title: "Почему у статьи блога не открывается Markdown-версия в Next.js"
+description: "В Orca Guide адрес статьи блога с .md возвращал 404, а Accept: text/markdown отдавал HTML, хотя у документации Markdown работал. В отдельной копии добавили маршрут /llms.mdx/blog и проверили его на production-сборке."
+publishedAt: "2026-12-26"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если запрос к статье блога с расширением `.md` возвращает `404`, а заголовок `Accept: text/markdown` — тот же HTML, значит, для блога не настроен отдельный Markdown-маршрут. В Orca Guide 26 декабря 2026 года у страницы документации [`/docs/agents/codex.md`](/docs/agents/codex) ответ был `200` с типом `text/markdown`, а у статьи [`/blog/poisk-po-saytu-ne-nahodit-stati-bloga.md`](/blog/poisk-po-saytu-ne-nahodit-stati-bloga) — `404`. Тот же адрес статьи без `.md`, но с `Accept: text/markdown`, вернул `200` и `text/html`.
+
+Мы добавили маршрут `/llms.mdx/blog/[[...slug]]` и правило в `proxy.ts` в отдельной копии репозитория. После пересборки статья отдаётся как `text/markdown` и по `.md`, и по заголовку `Accept`, а обычный браузерный запрос по-прежнему получает HTML.
+
+## Что показала публичная проверка
+
+Команды ниже запрашивают публичные адреса и печатают только статус и тип содержимого.
+
+```sh
+base=https://orcaguide.ru
+slug=poisk-po-saytu-ne-nahodit-stati-bloga
+
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  "$base/docs/agents/codex.md"
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  "$base/blog/$slug.md"
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  -H 'Accept: text/markdown' "$base/blog/$slug"
+```
+
+```text
+200 text/markdown; charset=utf-8
+404 text/html; charset=utf-8
+200 text/html; charset=utf-8
+```
+
+| Запрос | Статус | `Content-Type` |
+| --- | ---: | --- |
+| `/docs/agents/codex.md` | `200` | `text/markdown; charset=utf-8` |
+| `/blog/<slug>.md` | `404` | `text/html; charset=utf-8` |
+| `/blog/<slug>` с `Accept: text/markdown` | `200` | `text/html; charset=utf-8` |
+| `/llms.mdx/blog/<slug>/content.md` | `404` | `text/html; charset=utf-8` |
+
+## Почему у блога не было Markdown-маршрута
+
+В [`proxy.ts`](https://github.com/rusakoff/orcaguide/blob/63cc239cb6ce9c4c010c0f4f9cb835a390adac00/proxy.ts) правила переписывают только пути `/docs`: и суффикс `.md`, и заголовок `Accept` ведут на `/llms.mdx/docs/.../content.md`. Обработчик [`app/llms.mdx/docs/[[...slug]]/route.ts`](https://github.com/rusakoff/orcaguide/blob/63cc239cb6ce9c4c010c0f4f9cb835a390adac00/app/llms.mdx/docs/[[...slug]]/route.ts) ищет страницу через `source.getPage`, то есть в коллекции справочника. Для статей блога такого правила и обработчика не было.
+
+При этом блог уже попадает в общие текстовые каталоги: [`/llms.txt`](/llms.txt) выводит ссылки и описания всех опубликованных статей, а [`/llms-full.txt`](/llms-full.txt) содержит их полный текст. Получить Markdown отдельной статьи по её адресу до правки было нельзя: `Accept: text/markdown` не перехватывался, а путь с `.md` не существовал. Скрипт `npm run seo:check` ищет Markdown только у `/docs/agents/codex`, поэтому `404` у статьи блога он не замечал. [Что проверяет `npm run seo:check`](/blog/chto-proveryaet-seo-check-nextjs)
+
+## Что изменили в отдельной копии
+
+Взяли отдельное рабочее дерево от коммита Orca Guide `63cc239`, выполнили `npm ci` и собрали исходную версию на Next.js `16.2.11`. Затем добавили файл `app/llms.mdx/blog/[[...slug]]/route.ts` и расширили `proxy.ts`.
+
+Новый обработчик проверяет, что путь оканчивается на `content.md`, и находит статью в списке `blogPosts`. Этот список уже отфильтровывает черновики, поэтому черновик не получит и Markdown-маршрут. В ответе — заголовок, адрес страницы, дата публикации, описание и обработанный текст MDX.
+
+```ts
+import { notFound } from "next/navigation";
+import { blogPosts } from "@/lib/blog";
+import { siteUrl } from "@/lib/shared";
+
+export async function GET(
+  _req: Request,
+  { params }: RouteContext<"/llms.mdx/blog/[[...slug]]">,
+) {
+  const { slug } = await params;
+  if (slug?.at(-1) !== "content.md" || slug.length !== 2) notFound();
+  const post = blogPosts.find((post) => post.slugs[0] === slug[0]);
+  if (!post) notFound();
+
+  const { title, description, publishedAt } = post.data;
+  const text = `# ${title}
+
+Страница: ${siteUrl}${post.url}
+Опубликовано: ${publishedAt}
+${description}
+
+${await post.data.getText("processed")}`;
+
+  return new Response(text, {
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      Vary: "Accept",
+      Link: `<${siteUrl}${post.url}>; rel="canonical"`,
+    },
+  });
+}
+
+export function generateStaticParams() {
+  return blogPosts.map((post) => ({
+    slug: [post.slugs[0], "content.md"],
+  }));
+}
+```
+
+В `proxy.ts` добавили переписывание пути `/blog/...` и суффикса `.md` на `/llms.mdx/blog/.../content.md`, а выбор адреса для `Accept: text/markdown` распространили и на статьи блога. Для `/blog` без имени статьи правило не срабатывает.
+
+```ts
+const blogContentRoute = "/llms.mdx/blog";
+const { rewrite: rewriteBlog } = rewritePath(
+  `${blogRoute}{/*path}`,
+  `${blogContentRoute}{/*path}/content.md`,
+);
+const { rewrite: rewriteBlogSuffix } = rewritePath(
+  `${blogRoute}{/*path}.md`,
+  `${blogContentRoute}{/*path}/content.md`,
+);
+```
+
+После правки `npm run types:check` и `npm run build` прошли. В таблице маршрутов сборки появились 39 адресов `/llms.mdx/blog/<slug>/content.md` для опубликованных статей, а число статических страниц выросло с 345 до 384. Для проверки черновика в `content/blog/` временно добавили файл с `draft: true`: его адрес с `.md` вернул `404` и в таблицу маршрутов не попал.
+
+## Что показала локальная production-сборка
+
+```sh
+npm run start -- --hostname 127.0.0.1 --port 3232
+```
+
+Во втором терминале запросили статью в трёх режимах:
+
+```sh
+base=http://127.0.0.1:3232
+slug=poisk-po-saytu-ne-nahodit-stati-bloga
+
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  "$base/blog/$slug.md"
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  -H 'Accept: text/markdown' "$base/blog/$slug"
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  -H 'Accept: text/html' "$base/blog/$slug"
+```
+
+```text
+200 text/markdown; charset=utf-8
+200 text/markdown; charset=utf-8
+200 text/html; charset=utf-8
+```
+
+| Проверка | До правки | После правки |
+| --- | --- | --- |
+| `/blog/<slug>.md` | `404` | `200`, `text/markdown` |
+| `/blog/<slug>` с `Accept: text/markdown` | `200`, `text/html` | `200`, `text/markdown` |
+| `/blog/<slug>` с `Accept: text/html` | `200`, `text/html` | `200`, `text/html` |
+| `/blog` с `Accept: text/markdown` | `200`, `text/html` | `200`, `text/html` |
+| `/docs/agents/codex.md` | `200`, `text/markdown` | `200`, `text/markdown` |
+| Черновик с `.md` | `404` | `404` |
+
+В ответе с Markdown есть заголовок `Link: <https://orcaguide.ru/blog/poisk-po-saytu-ne-nahodit-stati-bloga>; rel="canonical"` и `Vary: Accept`. Запуск `npm run seo:check -- http://127.0.0.1:3232` на этой сборке прошёл: проверено 141 URL из sitemap.
+
+## Что проверить перед переносом
+
+1. Запросите статью с `.md` и с `Accept: text/markdown`: в обоих случаях ждите `200` и `text/markdown`, а не HTML с кодом `200`.
+2. Проверьте `Link` с canonical и убедитесь, что обычный запрос с `Accept: text/html` не изменился. [Проверка заголовка Accept в MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept)
+3. Убедитесь, что маршрут строится по `blogPosts`, а не по всем файлам коллекции: черновик с `draft: true` должен отвечать `404` и на `.md`. [Как проверить, что черновик скрыт](/blog/skryt-chernovik-stati-nextjs)
+4. После правки выполните `npm run types:check` и `npm run build`, затем проверьте локальный production-сервер. Сборка и типы подтверждают маршрут, но не тип ответа: его показывает только HTTP-запрос.
+
+Опыт шёл в отдельной копии, основную ветку Orca Guide мы не меняли. Маршрут для статей блога в основном репозитории пока не добавлен: эта статья фиксирует проверенный сценарий и способ исправить поведение.
