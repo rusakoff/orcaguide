@@ -1,0 +1,86 @@
+---
+title: "Почему статья блога не показывает связанную инструкцию из examplesFor"
+description: "В статье Orca Guide examplesFor указывал на /docs/community/how-to-contribute, но в HTML блога ссылки на инструкцию не было. В отдельной копии вывели такие ссылки под статьёй и проверили порядок, черновики и ошибку сборки."
+publishedAt: "2026-12-27"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если в статье блога заполнено поле `examplesFor`, но под текстом нет ссылки на инструкцию, дело не в самом поле. На странице статьи блога в Orca Guide его читает только проверка путей при сборке. Связанные документы она не выводит. 27 декабря 2026 года у публикации [`/blog/poisk-po-saytu-ne-nahodit-stati-bloga`](/blog/poisk-po-saytu-ne-nahodit-stati-bloga) в `examplesFor` стоял `/docs/community/how-to-contribute`, а в HTML нашлись только ссылки навигации на `/docs/community/about` и `/docs/updates`.
+
+Мы проверили это на ревизии Orca Guide `aa66ec1` в отдельном рабочем дереве. В копии добавили вывод инструкций из `examplesFor` в конце статьи блога. После пересборки ссылка появилась, порядок путей сохранился, черновик не попал ни в ленту, ни в sitemap, ни по прямому адресу, а несуществующий путь по-прежнему остановил сборку.
+
+## Что показала публичная страница
+
+Команды запрашивают статью и выписывают из HTML ссылки на документацию.
+
+```sh
+curl -sS -o /tmp/article.html -w '%{http_code}\n' \
+  https://orcaguide.ru/blog/poisk-po-saytu-ne-nahodit-stati-bloga
+grep -oE 'href="/docs/[^"]+"' /tmp/article.html | sort -u
+```
+
+Ответ был `200`, а список ссылок — только два пункта:
+
+```text
+/docs/community/about
+/docs/updates
+```
+
+Ссылки на `/docs/community/how-to-contribute` среди них нет. При этом сама страница `/docs/community/how-to-contribute` в тот же день в блоке «Связанные материалы» вела на две статьи блога — `markdown-versiya-stati-bloga-nextjs` и `bietaya-ssylka-v-state-bloga-nextjs` — и на соседнюю страницу `editorial-policy`. Статья про поиск по сайту в этот блок не попала: туда отбираются только две самые свежие публикации с подходящим `examplesFor`. Этот лимит мы разбирали отдельно в выпуске [«Почему в „Связанных материалах“ видны только две статьи блога»](/blog/pochemu-v-svyazannyh-materialah-dve-stati).
+
+Локальная production-сборка той же ревизии на Next.js `16.2.11` и Node.js `24.24.0` показала те же две ссылки.
+
+## Где читается examplesFor
+
+В [`app/blog/[slug]/page.tsx`](https://github.com/rusakoff/orcaguide/blob/aa66ec11158492dc6c79c114dcfd167a7d963cff/app/blog/%5Bslug%5D/page.tsx) поле встречается только в `generateStaticParams`. Функция сверяет каждый путь из `examplesFor` со списком страниц справочника и выбрасывает ошибку при расхождении. Компонент страницы берёт из данных статьи `body`, `title`, `description`, `publishedAt` и `rubric`, а `examplesFor` не использует.
+
+Получается односторонняя связь: справочник умеет показать примеры из блога, а статья блога на свою инструкцию не ссылается. Поле описано в [разделе README о связях и проверке публикации](https://github.com/rusakoff/orcaguide/blob/aa66ec11158492dc6c79c114dcfd167a7d963cff/README.md#связи-и-проверка-публикации), поэтому ожидание увидеть ссылку под статьёй понятно.
+
+## Что добавили в отдельной копии
+
+В том же рабочем дереве в компонент статьи блога добавили поиск страниц справочника по адресам из `examplesFor`:
+
+```tsx
+const pages = source.getPages();
+const examplePages = post.data.examplesFor.flatMap((exampleUrl) => {
+  const page = pages.find((candidate) => candidate.url === exampleUrl);
+  return page ? [page] : [];
+});
+```
+
+Под текстом статьи выводится блок `.related-pages` с заголовком «Связанные инструкции». Для каждой страницы он показывает ссылку на её адрес, заголовок и описание. После правки `npm run types:check` и `npm run build` завершились с кодом `0`.
+
+## Результаты проверки
+
+Собрали production-версию и подняли сервер на порту `3241`. Временные файлы ниже создавали только в отдельной копии, затем удалили.
+
+| Проверка | Результат |
+| --- | --- |
+| `/blog/poisk-po-saytu-ne-nahodit-stati-bloga` | `200`, в блоке «Связанные инструкции» ссылка `/docs/community/how-to-contribute` |
+| Временная статья с тремя путями в `examplesFor` | `200`, ссылки идут в порядке `updates`, `how-to-contribute`, `install` |
+| Временная статья с `draft: true` | `404`; адреса нет в `/blog` и `/sitemap.xml` |
+| Временная статья с путём `/docs/community/no-such-page` | `npm run build` завершился с кодом `1` |
+
+Текст ошибки сборки остался прежним:
+
+```text
+Error: /blog/examples-bad-probe: неизвестный адрес examplesFor /docs/community/no-such-page
+```
+
+Порядок ссылок совпал с порядком строк в `examplesFor`, потому что `flatMap` обходит массив как есть. Черновик не доходит до рендера: [`blogPosts`](https://github.com/rusakoff/orcaguide/blob/aa66ec11158492dc6c79c114dcfd167a7d963cff/lib/blog.ts) отбрасывает записи с `draft: true` до сортировки и до выбора страницы. Поэтому прямой адрес черновика вернул `404`, а в ленте и карте сайта его не оказалось.
+
+## Как проверить у себя
+
+Добавьте в статью блога путь к странице справочника и пересоберите сайт. Затем запросите HTML статьи и найдите блок связанных инструкций:
+
+```sh
+curl -sS http://127.0.0.1:3000/blog/<slug> -o /tmp/article.html
+grep -oE '<section class="related-pages".*</section>' /tmp/article.html
+```
+
+Если блок пуст, проверьте путь в `examplesFor`: он должен начинаться с `/docs/` и совпадать с адресом существующей страницы. Неверный путь виден по ошибке `npm run build`. Если нужна обратная ссылка со страницы справочника на статью, учитывайте лимит в две свежие публикации. [Как проверить публикацию страницы в Next.js](/blog/proverka-publikatsii-nextjs)
+
+У этой статьи в `examplesFor` указан `/docs/community/how-to-contribute`, поэтому после публикации блок «Связанные инструкции» появится и под ней.
