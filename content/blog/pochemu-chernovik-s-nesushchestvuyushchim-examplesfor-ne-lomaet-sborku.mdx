@@ -1,0 +1,108 @@
+---
+title: "Почему черновик с несуществующим examplesFor не ломает сборку"
+description: "В Orca Guide статья с draft: true и examplesFor на /docs/community/no-such-page прошла types:check и build, а прямой адрес вернул 404. Без draft: true та же сборка упала на неизвестном адресе."
+publishedAt: "2026-12-28"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Статья блога с `draft: true` и несуществующим путём в `examplesFor` проходит `npm run types:check` и `npm run build` с кодом `0`. Прямой адрес черновика при этом отвечает `404`, а в ленте, sitemap и связанных материалах записи нет. Проверка пути включается только после снятия `draft: true`: тогда та же сборка останавливается с ошибкой `неизвестный адрес examplesFor`.
+
+Мы проверили это 28 декабря 2026 года на ревизии Orca Guide [`36d9626`](https://github.com/rusakoff/orcaguide/tree/36d9626c62e513a85716c1970c7da3b047ac2640) в отдельном рабочем дереве, на Next.js `16.2.11` и Node.js `24.24.0`.
+
+## Что добавили в отдельную копию
+
+В `content/blog/` положили временный файл `probe-draft-examples.mdx` с черновиком и заведомо отсутствующим адресом справочника. В публикацию этот файл не входит.
+
+```mdx
+---
+title: "Проверочный черновик с несуществующим examplesFor"
+description: "Временная статья для проверки сборки: черновик ссылается на отсутствующую страницу справочника."
+publishedAt: "2026-12-28"
+rubric: "Проверка"
+draft: true
+examplesFor:
+  - /docs/community/no-such-page
+---
+
+Это временный файл для эксперимента. В публикацию он не входит.
+```
+
+Сначала запустили проверку типов и production-сборку из корня копии:
+
+```sh
+npm run types:check
+npm run build
+```
+
+Обе команды завершились с кодом `0`. Затем подняли собранный сайт на порту `3242` и запросили черновик, ленту, sitemap и связанные материалы.
+
+```sh
+npm run start -- -p 3242
+
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  http://127.0.0.1:3242/blog/probe-draft-examples
+curl -sS http://127.0.0.1:3242/blog | grep -c 'probe-draft-examples'
+curl -sS http://127.0.0.1:3242/sitemap.xml | grep -c 'probe-draft-examples'
+```
+
+## Результат с draft: true
+
+| Проверка | Результат |
+| --- | --- |
+| `npm run types:check` | Код `0` |
+| `npm run build` | Код `0` |
+| `/blog/probe-draft-examples` | `404` |
+| Карточка в `/blog` | Нет, `0` совпадений |
+| Запись в `/sitemap.xml` | Нет, `0` совпадений |
+| Запись в `/llms.txt` и `/llms-full.txt` | Нет, `0` совпадений |
+| Упоминание в связанных материалах `/docs/community/how-to-contribute` | Нет, `0` совпадений |
+
+Черновик не попал в публичные списки и не открылся по прямому адресу. При этом несуществующий путь в `examplesFor` остался незамеченным: сборка его не проверила.
+
+## Что меняется без draft: true
+
+Из временного файла убрали строку `draft: true` и повторили обе команды. `npm run types:check` снова завершился с кодом `0`. Production-сборка остановилась с кодом `1`:
+
+```text
+Error: /blog/probe-draft-examples: неизвестный адрес examplesFor /docs/community/no-such-page
+    at t (.next/server/app/blog/[slug]/page.js:6:967)
+
+> Build error occurred
+Error: Failed to collect page data for /blog/[slug]
+```
+
+Текст ошибки называет статью и путь, который не нашёлся среди страниц справочника. Проверка типов этот дефект не ловит: она генерирует типы и проверяет TypeScript, но не запускает сбор данных для маршрута. Ошибка появляется на этапе `next build`.
+
+## Где именно проходит проверка
+
+Поле `examplesFor` описано в [`source.config.ts`](https://github.com/rusakoff/orcaguide/blob/36d9626c62e513a85716c1970c7da3b047ac2640/source.config.ts). Схема проверяет только формат: каждый элемент должен быть строкой, начинающейся с `/docs/`, а `draft` по умолчанию равен `false`. Существование страницы по этому адресу схема не проверяет.
+
+Список `blogPosts` в [`lib/blog.ts`](https://github.com/rusakoff/orcaguide/blob/36d9626c62e513a85716c1970c7da3b047ac2640/lib/blog.ts) отбрасывает записи с `draft: true`. Из этого отфильтрованного списка берут данные лента, sitemap, `llms.txt` и маршрут статьи блога. Поэтому черновик не виден ни в одном из этих мест.
+
+Сверка путей находится в `generateStaticParams` в [`app/blog/[slug]/page.tsx`](https://github.com/rusakoff/orcaguide/blob/36d9626c62e513a85716c1970c7da3b047ac2640/app/blog/%5Bslug%5D/page.tsx). Функция обходит только `blogPosts`, то есть уже без черновиков:
+
+```tsx
+export function generateStaticParams() {
+  const docs = new Set(source.getPages().map((page) => page.url));
+  for (const post of blogPosts) {
+    for (const url of post.data.examplesFor) {
+      if (!docs.has(url))
+        throw new Error(`${post.url}: неизвестный адрес examplesFor ${url}`);
+    }
+  }
+  return blogPosts.map((post) => ({ slug: post.slugs[0] }));
+}
+```
+
+Пока у статьи стоит `draft: true`, её нет в `blogPosts`, поэтому цикл до неё не доходит. После снятия флага запись попадает в список, и сборка проверяет каждый адрес из `examplesFor`. Прямой адрес черновика при этом возвращает `404`, потому что `getBlogPost` ищет статью в том же отфильтрованном списке. Поведение фильтра мы разбирали в выпуске [«Как проверить, что черновик статьи в Next.js скрыт»](/blog/skryt-chernovik-stati-nextjs).
+
+## Как проверить статью перед публикацией
+
+Если в черновике заполнено `examplesFor`, недостаточно дождаться зелёной сборки с `draft: true`. Снимите флаг в отдельной копии, запустите `npm run build` и убедитесь, что путь существует. Можно сразу указать в `examplesFor` адрес действующей страницы справочника, например `/docs/community/how-to-contribute`.
+
+После публикации проверьте, что статья отвечает `200`, есть в `/blog` и `/sitemap.xml`, а на странице справочника появилась ссылка из «Связанных материалов». Про лимит в две свежие статьи в связанных материалах мы писали в выпуске [«Почему статья блога не показывает связанную инструкцию из examplesFor»](/blog/pochemu-statya-bloga-ne-pokazyvaet-instruktsiyu-iz-examplesfor).
+
+У этой статьи в `examplesFor` указан `/docs/community/how-to-contribute`.
