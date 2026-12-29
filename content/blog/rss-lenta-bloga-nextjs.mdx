@@ -1,0 +1,141 @@
+---
+title: "Почему у блога на Next.js нет RSS-ленты и как её добавить"
+description: "В Orca Guide /blog/rss.xml отвечал 404, а ссылки на ленту не было. В отдельной копии добавили RSS 2.0 на Next.js и проверили 45 статей, черновик и production-сборку."
+publishedAt: "2026-12-29"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Если у блога на Next.js нет RSS-ленты, запрос к `/blog/rss.xml` может попасть в динамический маршрут статьи и вернуть `404`. В Orca Guide 29 декабря 2026 года так и было: публичный адрес [`/blog/rss.xml`](https://orcaguide.ru/blog/rss.xml) отвечал `404`, а в HTML страницы [`/blog`](https://orcaguide.ru/blog) не было ссылки `<link rel="alternate" type="application/rss+xml">`. Мы добавили маршрут и ссылку в отдельной копии на ревизии [`be6f2a4`](https://github.com/rusakoff/orcaguide/commit/be6f2a4457064c8f672838d9c801101053b61339) и собрали production-версию на Next.js 16.2.11. После правки лента отдаёт `200` с типом `application/rss+xml; charset=utf-8`, содержит 45 опубликованных статей, а учебный черновик в неё не попал.
+
+## Почему запрос возвращал 404
+
+В приложении есть страница `/blog/[slug]`. Её [код](https://github.com/rusakoff/orcaguide/blob/be6f2a4457064c8f672838d9c801101053b61339/app/blog/%5Bslug%5D/page.tsx) находит публикацию через `getBlogPost(slug)` и отдаёт `404`, если статьи с таким именем нет. Отдельного маршрута для RSS-файла в проекте не было, поэтому путь `/blog/rss.xml` обрабатывался как статья со slug `rss.xml`. В локальной production-сборке этот запрос вернул страницу ошибки Next.js с метатегом `noindex` и кодом `404`.
+
+## Маршрут ленты в отдельной копии
+
+Проверку провели в отдельном рабочем дереве Git, основную ветку не меняли. Добавили файл `app/blog/rss.xml/route.ts`, который собирает RSS 2.0 из уже готового списка `blogPosts`. Этот список лежит в [`lib/blog.ts`](https://github.com/rusakoff/orcaguide/blob/be6f2a4457064c8f672838d9c801101053b61339/lib/blog.ts): он отбрасывает записи с `draft: true` и сортирует опубликованные статьи по дате. Тексты для XML пропускаются через замену `&`, `<`, `>`, кавычек и апострофов.
+
+```ts
+import { blogPosts } from "@/lib/blog";
+import { blogRoute, siteDescription, siteUrl } from "@/lib/shared";
+
+export const dynamic = "force-static";
+
+function escapeXml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+export function GET() {
+  const feedUrl = `${siteUrl}${blogRoute}/rss.xml`;
+  const latest = blogPosts[0];
+  const items = blogPosts
+    .map((post) => {
+      const url = `${siteUrl}${post.url}`;
+      return `    <item>
+      <title>${escapeXml(post.data.title)}</title>
+      <link>${url}</link>
+      <guid isPermaLink="true">${url}</guid>
+      <pubDate>${new Date(post.data.publishedAt).toUTCString()}</pubDate>
+      <category>${escapeXml(post.data.rubric)}</category>
+      <description>${escapeXml(post.data.description)}</description>
+    </item>`;
+    })
+    .join("\n");
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Блог Orca Guide</title>
+    <link>${siteUrl}${blogRoute}</link>
+    <atom:link href="${feedUrl}" rel="self" type="application/rss+xml"/>
+    <description>${escapeXml(siteDescription)}</description>
+    <language>ru</language>
+    ${latest ? `<lastBuildDate>${new Date(latest.data.publishedAt).toUTCString()}</lastBuildDate>` : ""}
+${items}
+  </channel>
+</rss>
+`;
+
+  return new Response(xml, {
+    headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
+  });
+}
+```
+
+Флаг `dynamic = "force-static"` делает ленту статической: в таблице маршрутов `npm run build` появилась строка `○ /blog/rss.xml`. Даты статей хранятся как `YYYY-MM-DD`, поэтому `toUTCString()` превращает их в формат даты RSS. Для ссылки на саму ленту в HTML в `app/blog/page.tsx` добавили поле `alternates.types`:
+
+```diff
+-  alternates: { canonical: blogRoute },
++  alternates: {
++    canonical: blogRoute,
++    types: { "application/rss+xml": `${blogRoute}/rss.xml` },
++  },
+```
+
+В HTML страницы `/blog` после пересборки появилась строка `<link rel="alternate" type="application/rss+xml" href="https://orcaguide.ru/blog/rss.xml"/>`. [Документация Next.js по metadata](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#alternates) описывает поле `alternates.types` для таких ссылок, а [Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route) нужен для самого маршрута `/rss.xml`.
+
+## Что показала production-сборка
+
+В отдельной копии выполнили установку зависимостей, проверку типов, сборку и запустили сервер на порту `3415`.
+
+```sh
+git worktree add --detach /tmp/orca-rss be6f2a4
+cd /tmp/orca-rss
+npm ci
+npm run types:check
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3415
+```
+
+Во втором терминале ленту запросили и разобрали как XML:
+
+```sh
+base=http://127.0.0.1:3415
+curl -sS -o /tmp/rss.xml -w '%{http_code} %{content_type}\n' \
+  "$base/blog/rss.xml"
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root = ET.parse("/tmp/rss.xml").getroot()
+channel = root.find("channel")
+items = channel.findall("item")
+print(root.tag, root.get("version"), len(items))
+print(items[0].findtext("title"))
+print(channel.findtext("lastBuildDate"))
+PY
+```
+
+Вывод после правки:
+
+```text
+200 application/rss+xml; charset=utf-8
+rss 2.0 45
+Почему страница о DeepSeek Harness не получает клики при 51 показе
+Tue, 29 Dec 2026 00:00:00 GMT
+```
+
+| Проверка | До правки | После правки |
+| --- | --- | --- |
+| `/blog/rss.xml` | `404`, `text/html` | `200`, `application/rss+xml; charset=utf-8` |
+| Разбор XML | Ответ не RSS | Дерево `rss` версии `2.0` без ошибок |
+| Число записей | RSS не было | 45 опубликованных статей |
+| Ссылка на ленту в `/blog` | Нет | Есть `<link rel="alternate" type="application/rss+xml">` |
+| `npm run types:check` и `npm run build` | Проходят на исходной ревизии | Проходят с кодом `0` после правки |
+| `npm run seo:check` | Не запускали | Код `0`, проверено 148 адресов на сборке с учебной публикацией |
+
+Отдельно проверили два временных файла в `content/blog/`. Опубликованная учебная статья с датой `2026-12-30` и заголовком `Учебная публикация RSS <проверка & экранирования>` попала в ленту первой, а XML-парсер вернул её заголовок целиком. Черновик с `draft: true` и датой `2026-12-31` в ленту не попал: при двух временных файлах в XML было 46 записей, то есть только опубликованные статьи. Оба файла после опыта удалили.
+
+## Что учесть при переносе
+
+RSS-лента не заменяет `/sitemap.xml`: поисковики используют карту сайта для обхода страниц, а RSS-читалки и подписчики забирают ленту по её адресу. В этом примере в ленту попадают заголовок, ссылка, дата, рубрика и описание статьи. Для полного текста в RSS 2.0 потребуется дополнительное поле `content:encoded` с описанием пространства имён. [Спецификация RSS 2.0](https://www.rssboard.org/rss-specification)
+
+Перед переносом проверьте три вещи: адрес ленты отвечает `200` и типом `application/rss+xml`, XML разбирается парсером, а черновик с `draft: true` не увеличивает число записей. После публикации запросите ленту по публичному адресу и убедитесь, что ссылка на неё есть в HTML `/blog`. В нашем опыте маршрут остался в отдельной копии, поэтому публичный `/blog/rss.xml` на 29 декабря 2026 года всё ещё отвечает `404`.
+
+О том, как устроен блог и как проверить его публикацию, есть отдельные выпуски: [«Как мы добавили блог в Orca Guide»](/blog/dobavlyaem-blog-v-orca-guide), [«Почему у статьи блога не открывается Markdown-версия в Next.js»](/blog/markdown-versiya-stati-bloga-nextjs) и [«Что проверяет npm run seo:check»](/blog/chto-proveryaet-seo-check-nextjs).
