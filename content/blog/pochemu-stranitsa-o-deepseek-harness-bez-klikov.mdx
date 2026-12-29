@@ -1,0 +1,104 @@
+---
+title: "Почему страница о DeepSeek Harness не получает клики при 51 показе"
+description: "У /docs/agents/new-clis 51 показ и 0 кликов в Search Console. В отдельной копии вынесли dsh, Chat UI, боты и TUI в description и первый экран и сверили production-сборку."
+publishedAt: "2026-12-29"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/agents/new-clis
+---
+
+Если у страницы справочника есть показы в Google и 0 кликов, это ещё не доказывает, что виноват заголовок. У [`/docs/agents/new-clis`](/docs/agents/new-clis) за 29.11–26.12.2026 было 51 показ и 0 кликов при средней позиции 7,1. В `description` стояло «Выберите подходящий режим запуска и проверьте особенности свежих интеграций Orca.» — оно не называло ни DeepSeek Harness, ни `dsh`, ни форматы запуска. Мы проверили в отдельной копии на production-сборке, что меняется в `description`, `og:description` и первом абзаце, если вынести прямой ответ наверх. URL, `title` и canonical остались прежними.
+
+## Что показала Search Console
+
+Данные взяты из отчёта «Эффективность» Google Search Console за 29.11–26.12.2026, веб-поиск. За предыдущие 28 дней 1.11–28.11.2026 строки этой страницы в таблице нет.
+
+| Показатель | Значение |
+| --- | ---: |
+| Показы страницы | 51 |
+| Клики | 0 |
+| CTR | 0% |
+| Средняя позиция | 7,1 |
+
+При фильтре по странице в таблице запросов видны шесть строк:
+
+| Запрос | Показы | Клики | Позиция |
+| --- | ---: | ---: | ---: |
+| `orca deepseek harness` | 7 | 0 | 7,9 |
+| `qwen orca` | 1 | 0 | — |
+| `minimax harness` | 1 | 0 | — |
+| `deepseek harness vs orca` | 1 | 0 | — |
+| `orca vs deepseek harness` | 1 | 0 | — |
+| `1` | 1 | 0 | — |
+
+Позиция в плане указана только для основного запроса, остальные строки даны без неё. Видимые запросы покрывают 12 показов из 51, остальные Google в таблице не разбил. Поэтому по этим строкам нельзя утверждать, что нулевые клики вызваны именно описанием: выборка мала, а 0 кликов на 51 показе может быть случайностью. [Справка Search Console об отчёте «Эффективность»](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что было в MDX
+
+У страницы [`/docs/agents/new-clis`](/docs/agents/new-clis) стояли заголовок и H1 «DeepSeek Harness, Reasonix, MiniMax, Qoder и Qwen в Orca», а `description` предлагало «Выберите подходящий режим запуска и проверьте особенности свежих интеграций Orca.». Первый абзац начинался с **Settings → Agents** и списка Chat UI, а DeepSeek Harness упоминался ниже, в маркированном списке: официальный `dsh` для Chat UI и ботов и отдельная TUI-сборка для терминального режима. В `description` и вводном абзаце до списка не было ни `dsh`, ни TUI, ни самого названия DeepSeek Harness.
+
+В [официальной таблице поддерживаемых агентов](https://orca.dev/docs/agents/supported) на 29.12.2026 DeepSeek Harness описан подробнее: Chat UI и боты через официальный `@deepseek-ai/dsh` (`dsh --profile acp`), а терминальный режим — через отдельную TUI-сборку `@deepseek-harness-tui/dsh-tui`. Русская статья передаёт это короче и ссылается на [выпуск Orca v1.4.288](https://github.com/stablyai/orca/releases/tag/v1.4.288), где появилась нативная поддержка DeepSeek Harness. Для контроля в том же опыте мы смотрели соседнюю страницу [`/docs/agents/supported`](/docs/agents/supported).
+
+## Проверка на локальной production-сборке
+
+Взяли ревизию Orca Guide `90dee70` в отдельное рабочее дерево и собрали сайт на Next.js 16.2.11 и Node.js 24.24.0. Сервер запустили на порту `3313`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-43 90dee70
+cd /tmp/orca-exp-43
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3313
+```
+
+Во втором терминале сохранили HTML двух страниц и выписали метаданные:
+
+```sh
+for pair in new-clis:agents/new-clis supported:agents/supported; do
+  name=${pair%%:*}
+  path=${pair#*:}
+  curl -sS -o "/tmp/before-$name.html" "http://127.0.0.1:3313/docs/$path"
+  grep -oE '<title>[^<]+|<meta (name="description"|property="og:(title|description)")[^>]*>|<link rel="canonical"[^>]*>|<h1[^>]*>[^<]+' \
+    "/tmp/before-$name.html"
+done
+```
+
+Затем в том же worktree поправили только `content/docs/agents/new-clis.mdx`: заменили `description` и добавили прямой ответ в начало текста перед строкой про **Settings → Agents**. Заголовок, H1, адрес файла, `source` и `verifiedAt` не трогали.
+
+```diff
+-description: "Выберите подходящий режим запуска и проверьте особенности свежих интеграций Orca."
++description: "DeepSeek Harness в Orca использует официальный dsh для Chat UI и ботов, а для терминала — отдельную TUI-сборку. Сверьте режимы новых CLI перед запуском."
+...
++**DeepSeek Harness** в Orca работает через официальный `dsh` в Chat UI и ботах, а для терминального режима используется отдельная TUI-сборка. Ниже — режимы запуска и настройки DeepSeek Harness, Reasonix, MiniMax Code, Qoder CLI CN и Qwen Code.
++
+ В **Settings → Agents** смотрите обнаружение CLI на выбранном хосте, а для структурированного чата — отдельный список Chat UI.
+```
+
+После пересборки сервер подняли на порту `3314` и повторили те же запросы.
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| HTTP-ответ | `200` | `200` |
+| `<title>` и H1 | «DeepSeek Harness, Reasonix, MiniMax, Qoder и Qwen в Orca» | Без изменений |
+| `meta description` и `og:description` | «Выберите подходящий режим запуска и проверьте особенности свежих интеграций Orca.» | Упоминают DeepSeek Harness, `dsh`, Chat UI, ботов и TUI-сборку |
+| Первый абзац в HTML | Начинается с **Settings → Agents** | Начинается с DeepSeek Harness, `dsh`, Chat UI и TUI-сборки |
+| canonical | `https://orcaguide.ru/docs/agents/new-clis` | Без изменений |
+| `/docs/agents/supported` (контроль) | `200`, свои title, description и canonical | Без изменений |
+
+В HTML после правки новая формулировка встречается и в метатегах, и в видимом тексте статьи. Адрес и canonical остались прежними, поэтому маршрут и основная тема страницы не поменялись.
+
+## Что из этого следует
+
+Локальная сборка подтверждает только метаданные, HTML и маршрут. Она не показывает, изменится ли сниппет Google или вырастет ли CTR: для этого нужно дождаться обновления данных Search Console. Google сам формирует заголовок ссылки и текст сниппета, поэтому новое описание не гарантирует переход. [Как Google формирует заголовки ссылок](https://developers.google.com/search/docs/appearance/title-link?hl=ru) · [Как формируются сниппеты](https://developers.google.com/search/docs/appearance/snippet?hl=ru)
+
+Порядок проверки для похожей страницы:
+
+1. Выпишите видимые в Search Console запросы страницы с показами и нулём кликов и сверьте их с `title`, `description`, H1 и первым абзацем MDX.
+2. Если запрос называет конкретный инструмент, а описание страницы общее, вынесите прямой ответ про режимы запуска в `description` и начало текста. URL и заголовок можно не менять.
+3. Соберите production-версию и сравните `title`, `description`, `og:description`, первый абзац, canonical и контрольную страницу до и после.
+4. Отдельно отметьте размер выборки: 12 видимых показов из 51 не доказывают причину нулевых кликов.
+
+В этом опыте правка осталась в отдельном worktree: опубликованная страница справочника в основной ветке не изменилась. Если переносить её в статью, обновите `updatedAt` и проверьте страницу после деплоя. [Почему правка статьи не обновляет lastmod в sitemap](/blog/pochemu-pravka-ne-obnovlyaet-lastmod-v-sitemap)
+
+Похожий разбор для одной страницы с точной командой — в выпуске [«Почему страница справочника получает показы в Google без кликов»](/blog/pochemu-stranitsa-spravochnika-bez-klikov). Здесь проверка касается [`/docs/agents/new-clis`](/docs/agents/new-clis) и общего описания про пять CLI.
