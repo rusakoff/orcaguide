@@ -1,0 +1,111 @@
+---
+title: "Почему страницы об Antigravity CLI и аккаунтах получают 104 показа и один клик"
+description: "Вместе у страниц /docs/agents/antigravity и /docs/agents/antigravity-accounts 104 показа и один клик в Search Console. В отдельной копии вынесли Antigravity CLI и переключение agy в description и первый экран и сверили production-сборку."
+publishedAt: "2026-12-30"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/agents/antigravity
+  - /docs/agents/antigravity-accounts
+---
+
+За 30.11–27.12.2026 у [`/docs/agents/antigravity`](/docs/agents/antigravity) было 55 показов и один клик в Google, у [`/docs/agents/antigravity-accounts`](/docs/agents/antigravity-accounts) — 49 показов и ноль кликов. Вместе по фильтру «URL содержит `/docs/agents/antigravity`» это 104 показа, один клик и средняя позиция 5,5. В `description` обеих страниц не было сочетания «Antigravity CLI»: первая называла `agy` и возвращение Gemini CLI, вторая — сохранение входов `agy`, переключение и лимиты.
+
+Мы проверили в отдельной копии на production-сборке, как вынос прямого ответа про Antigravity CLI и переключение аккаунтов `agy` в `description` и первый абзац меняет метаданные и HTML. Адреса, `title`, H1 и canonical остались прежними.
+
+## Что показала Search Console
+
+Данные взяты из отчёта «Эффективность» Google Search Console за 30.11–27.12.2026, веб-поиск. За предыдущие 28 дней 02.11–29.11.2026 строк по этим страницам в таблицах нет: они добавлены 7.12.2026.
+
+| Страница | Показы | Клики | CTR | Средняя позиция |
+| --- | ---: | ---: | ---: | ---: |
+| `/docs/agents/antigravity` | 55 | 1 | 1,82 % | 5,09 |
+| `/docs/agents/antigravity-accounts` | 49 | 0 | 0 % | 5,86 |
+
+При фильтре по префиксу URL видны пять запросов:
+
+| Запрос | Показы | Клики | Позиция |
+| --- | ---: | ---: | ---: |
+| `orca antigravity cli` | 3 | 0 | 5,67 |
+| `orca antigravity` | 2 | 0 | 7,5 |
+| `gemini orca` | 1 | 0 | 4 |
+| `orca agy` | 1 | 0 | 6 |
+| `antigravity orca` | 1 | 0 | 10 |
+
+Видимые строки дают 8 показов из 104, остальные 96 показов Google в таблице запросов не разбил. Во всех пяти видимых строках кликов нет; единственный клик первой страницы приходится на скрытую часть отчёта. Выборка мала: 8 видимых показов и один клик не доказывают, что причина низкого CTR именно в описании. [Справка Search Console об отчёте «Эффективность»](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что было в MDX
+
+У страницы [`/docs/agents/antigravity`](/docs/agents/antigravity) стоял заголовок и H1 «Antigravity и Gemini CLI в Orca», а `description` — «Запустите agy на нужном хосте и проверьте доступ к Gemini CLI после возвращения интеграции.». Первый абзац начинался с «Установите и авторизуйте `agy` на хосте проекта», без расшифровки Antigravity CLI.
+
+У страницы [`/docs/agents/antigravity-accounts`](/docs/agents/antigravity-accounts) заголовок и H1 — «Аккаунты Antigravity CLI», `description` — «Как сохранить входы agy, переключить активный аккаунт и проверить лимиты.». Первый абзац начинался с «Orca может запомнить несколько входов `agy` на одном хосте», то есть ставил команду вперёд названия инструмента.
+
+Сверка с [официальной страницей Orca об Antigravity CLI](https://orca.dev/docs/agents/antigravity) и [страницей об аккаунтах](https://orca.dev/docs/agents/antigravity-accounts) 30.12.2026 подтвердила формулировки. Orca запускает Antigravity CLI от Google с командой `agy`; установка desktop-приложения не добавляет эту команду, а `gemini` — отдельный агент. Для аккаунтов Orca запоминает несколько входов `agy`, но переключает один общий вход на машине, а не запускает изолированные аккаунты параллельно. Локальные статьи также ссылаются на [Orca v1.4.288](https://github.com/stablyai/orca/releases/tag/v1.4.288), где Antigravity появился в нативном чате, и на [Orca v1.4.292](https://github.com/stablyai/orca/releases/tag/v1.4.292), где вернулся Gemini CLI.
+
+## Проверка на локальной production-сборке
+
+Взяли ревизию Orca Guide [`d320c6b`](https://github.com/rusakoff/orcaguide/commit/d320c6b0af12ca52dfb658270b91c5c0f91f2ad8) в отдельное рабочее дерево и собрали сайт на Next.js 16.2.11 и Node.js 24.24.0. Сервер запустили на порту `3320`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-44 d320c6b
+cd /tmp/orca-exp-44
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3320
+```
+
+Во втором терминале сохранили HTML обеих страниц и выписали метаданные:
+
+```sh
+for path in agents/antigravity agents/antigravity-accounts; do
+  name=$(basename "$path")
+  curl -sS -o "/tmp/before-$name.html" \
+    "http://127.0.0.1:3320/docs/$path"
+  grep -oE '<title>[^<]+|<meta name="description"[^>]*>|<meta property="og:description"[^>]*>|<link rel="canonical"[^>]*>' \
+    "/tmp/before-$name.html"
+done
+```
+
+Затем в том же worktree поправили только `content/docs/agents/antigravity.mdx` и `content/docs/agents/antigravity-accounts.mdx`: заменили `description` и первый абзац. `title`, адреса файлов, `source` и `verifiedAt` не трогали.
+
+```diff
+ # content/docs/agents/antigravity.mdx
+-description: "Запустите agy на нужном хосте и проверьте доступ к Gemini CLI после возвращения интеграции."
++description: "Antigravity CLI (agy) запускают на хосте проекта, а Gemini CLI — отдельный агент. Проверьте вход и путь к исполняемому файлу."
+...
+-Установите и авторизуйте `agy` на хосте проекта. В **Settings → Agents** строка Antigravity показывает, обнаружен ли CLI.
++**Antigravity CLI** — это CLI от Google с командой `agy`: установите и авторизуйте его на хосте проекта. `gemini` — отдельный агент в Orca, который вернулся в v1.4.292. В **Settings → Agents** строка Antigravity показывает, обнаружен ли CLI.
+
+ # content/docs/agents/antigravity-accounts.mdx
+-description: "Как сохранить входы agy, переключить активный аккаунт и проверить лимиты."
++description: "Orca сохраняет несколько аккаунтов Antigravity CLI (agy) и переключает общий вход на хосте через Settings → AI Provider Accounts → Antigravity. Изолированные аккаунты одновременно не работают."
+...
+-Orca может запомнить несколько входов `agy` на одном хосте. Откройте **Settings → AI Provider Accounts → Antigravity**, добавьте аккаунт и выберите нужный перед запуском.
++**Аккаунты Antigravity CLI** (`agy`) Orca запоминает на одном хосте и переключает общий вход на машине: откройте **Settings → AI Provider Accounts → Antigravity**, добавьте аккаунт и выберите нужный перед запуском.
+```
+
+В diff сокращены длинные строки: фрагменты про путь к исполняемому файлу и изолированные учётные записи не менялись. После пересборки сервер подняли на порту `3321` и повторили запросы к обеим страницам.
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| HTTP-ответ обеих страниц | `200` | `200` |
+| `<title>` и H1 | «Antigravity и Gemini CLI в Orca» и «Аккаунты Antigravity CLI» | Без изменений |
+| `meta description` и `og:description` первой страницы | «Запустите agy на нужном хосте и проверьте доступ к Gemini CLI после возвращения интеграции.» | «Antigravity CLI (agy) запускают на хосте проекта, а Gemini CLI — отдельный агент. Проверьте вход и путь к исполняемому файлу.» |
+| `meta description` и `og:description` второй страницы | «Как сохранить входы agy, переключить активный аккаунт и проверить лимиты.» | «Orca сохраняет несколько аккаунтов Antigravity CLI (agy) и переключает общий вход на хосте через Settings → AI Provider Accounts → Antigravity. Изолированные аккаунты одновременно не работают.» |
+| Первый абзац в HTML | Начинается с `agy` без расшифровки Antigravity CLI | Начинается с «Antigravity CLI — это CLI от Google…» и «Аккаунты Antigravity CLI (`agy`) Orca запоминает…» |
+| canonical | `https://orcaguide.ru/docs/agents/antigravity` и `.../antigravity-accounts` | Без изменений |
+
+Новая формулировка встречается в HTML обеих страниц и в метатегах, и в видимом тексте. Адреса и canonical остались прежними, поэтому маршруты и темы страниц не менялись. Правка осталась в отдельном worktree: опубликованные страницы справочника в основной ветке не изменились. Если переносить её в основную ветку, обновите `updatedAt` и проверьте страницы после деплоя. [Почему правка статьи не обновляет lastmod в sitemap](/blog/pochemu-pravka-ne-obnovlyaet-lastmod-v-sitemap)
+
+## Что из этого следует
+
+Локальная сборка подтверждает только метаданные, HTML и маршрут. Она не показывает, изменится ли сниппет Google или вырастет ли CTR: для этого нужно дождаться обновления Search Console. Google сам формирует заголовок ссылки и сниппет, поэтому новое описание не гарантирует переход. [Как Google формирует заголовки ссылок](https://developers.google.com/search/docs/appearance/title-link?hl=ru) · [Как формируются сниппеты](https://developers.google.com/search/docs/appearance/snippet?hl=ru)
+
+Порядок проверки для пары похожих страниц:
+
+1. Выпишите из Search Console показы, клики и видимые запросы по каждой странице и по общему префиксу URL. Сверьте запросы с `title`, `description`, H1 и первым абзацем MDX.
+2. Если в запросах назван инструмент, а описание начинается с команды или общего совета, вынесите прямое объяснение инструмента и действия в `description` и первый абзац. URL и заголовок можно не менять.
+3. Соберите production-версию и сравните `title`, `description`, `og:description`, первый абзац и canonical на обеих страницах до и после.
+4. Отдельно отметьте размер выборки: 8 видимых показов из 104 и один клик не доказывают причину низкого CTR.
+
+Похожий разбор одной страницы с точным описанием — в выпуске [«Почему страница о DeepSeek Harness не получает клики при 51 показе»](/blog/pochemu-stranitsa-o-deepseek-harness-bez-klikov). Здесь проверялись две страницы об Antigravity CLI и аккаунтах `agy`, а не статьи блога из выпусков [про показы без кликов](/blog/pochemu-statya-bloga-poluchaet-pokazy-bez-klikov) и [про удаление worktree](/blog/pochemu-statya-pro-udalenie-worktree-bez-klikov) или страница [`/docs/reference/github-errors`](/blog/pochemu-stranitsa-spravochnika-bez-klikov).
