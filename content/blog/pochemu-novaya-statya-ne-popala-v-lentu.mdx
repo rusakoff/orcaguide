@@ -1,0 +1,106 @@
+---
+title: "Почему новая статья не появилась в ленте блога Orca Guide"
+description: "Сборка проходит, а карточки нет. На production-сборке проверили, какие файлы блога читает коллекция: .md, вложенная папка и index.mdx игнорируются без ошибки."
+publishedAt: "2026-12-30"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+Коллекция блога Orca Guide читает только файлы `.mdx` верхнего уровня в `content/blog`, кроме `index.mdx`. Если положить туда `.md`, файл во вложенной папке или `index.mdx`, сборка и проверка типов завершатся с кодом `0`, но статья не появится в ленте и `sitemap.xml`, а прямой адрес вернёт `404`.
+
+Мы проверили это 30 декабря 2026 года на ревизии Orca Guide [`cf7b0a6`](https://github.com/rusakoff/orcaguide/tree/cf7b0a6784a54d7a1405e2d33018be77e7e7fce4) в отдельном рабочем дереве, на Next.js `16.2.11` и Node.js `24.24.0`.
+
+## Что добавили в отдельную копию
+
+Взяли чистое рабочее дерево и установили зависимости.
+
+```sh
+git worktree add --detach /tmp/orca-exp-45 cf7b0a6
+cd /tmp/orca-exp-45
+npm ci
+```
+
+Затем создали четыре файла с одинаковыми обязательными полями и разными строками-маркерами. В публикацию эти файлы не входят.
+
+| Файл | Что проверяли | Маркер в тексте |
+| --- | --- | --- |
+| `content/blog/experiment-45-ok.mdx` | Контрольная статья в правильном месте | `MARKER-EXPERIMENT-45-OK` |
+| `content/blog/experiment-45.md` | Расширение `.md` вместо `.mdx` | `MARKER-EXPERIMENT-45-MD` |
+| `content/blog/experiment-45-nested/inner.mdx` | Вложенная папка | `MARKER-EXPERIMENT-45-NESTED` |
+| `content/blog/index.mdx` | Зарезервированное имя `index.mdx` | `MARKER-EXPERIMENT-45-INDEX` |
+
+У всех записей были `publishedAt: "2026-12-30"`, `rubric: "Рабочий процесс"` и `draft: false`. После добавления файлов выполнили проверки и запустили production-сервер.
+
+```sh
+npm run types:check && npm run build
+npm run start -- --hostname 127.0.0.1 --port 4399
+```
+
+Обе команды сборки завершились с кодом `0`. В списке маршрутов `/blog/[slug]` появился только `/blog/experiment-45-ok`.
+
+## Что показали запросы
+
+Во втором терминале запросили каждый адрес и проверили ленту и карту сайта.
+
+```sh
+base=http://127.0.0.1:4399
+for path in experiment-45-ok experiment-45 \
+  experiment-45-nested/inner index; do
+  printf '%s ' "$path"
+  curl -sS -o /dev/null -w '%{http_code}\n' "$base/blog/$path"
+done
+curl -sS "$base/blog" | grep -o 'id="post-[^"]*"' | head -1
+curl -sS "$base/sitemap.xml" | grep -c 'experiment-45-ok'
+```
+
+```text
+experiment-45-ok 200
+experiment-45 404
+experiment-45-nested/inner 404
+index 404
+id="post-experiment-45-ok"
+1
+```
+
+В HTML контрольной статьи нашлась строка `MARKER-EXPERIMENT-45-OK`, а у остальных трёх адресов не было ни текста статьи, ни карточки в ленте, ни записи в `sitemap.xml`. [Схема и состав коллекции блога](https://github.com/rusakoff/orcaguide/blob/cf7b0a6784a54d7a1405e2d33018be77e7e7fce4/source.config.ts#L27-L44)
+
+## Где задан состав коллекции
+
+Блог описан в `source.config.ts` через `defineCollections`. Поле `files` задаёт маску файлов:
+
+```ts
+export const blog = defineCollections({
+  type: "doc",
+  dir: "content/blog",
+  files: ["*.mdx", "!index.mdx"],
+  schema: pageSchema.extend({
+    description: pageSchema.shape.title.min(1),
+    publishedAt: pageSchema.shape.title.date(),
+    rubric: pageSchema.shape.title.min(1),
+    draft: pageSchema.shape.full.default(false),
+    examplesFor: pageSchema.shape.title
+      .startsWith("/docs/")
+      .array()
+      .default([]),
+  }),
+  postprocess: {
+    includeProcessedMarkdown: true,
+  },
+});
+```
+
+Маска `*.mdx` находит только файлы верхнего уровня с этим расширением. `.md` под неё не подходит, а `experiment-45-nested/inner.mdx` не совпадает, потому что путь содержит лишний каталог. Исключение `!index.mdx` убирает файл с таким именем, даже если он лежит в корне `content/blog`. Файлы, не попавшие в маску, молча пропускаются: ошибка схемы или сборки не возникает, потому что коллекция их просто не читает.
+
+Это отличается от черновика. Запись с `draft: true` сначала попадает в коллекцию, а затем отбрасывается в `lib/blog.ts` и не попадает в ленту и `sitemap.xml`; прямой адрес тоже возвращает `404`. [Как проверить, что черновик скрыт](/blog/skryt-chernovik-stati-nextjs) А неверный путь в `examplesFor` у опубликованной статьи, наоборот, останавливает сборку. [Почему черновик с несуществующим путём не ломает сборку](/blog/pochemu-chernovik-s-nesushchestvuyushchim-examplesfor-ne-lomaet-sborku)
+
+## Что проверить, если карточки нет
+
+1. Убедитесь, что файл лежит прямо в `content/blog`, а его имя заканчивается на `.mdx` в нижнем регистре. Для файла `first-note.mdx` адресом будет `/blog/first-note`. [Как добавить статью в блог](/docs/community/how-to-contribute)
+2. Переименуйте `index.mdx` в осмысленное имя, если это статья, а не служебный файл.
+3. Проверьте поля `title`, `description`, `rubric` и `publishedAt`. Дату указывайте в кавычках в формате `YYYY-MM-DD`.
+4. Пересоберите сайт командами `npm run types:check` и `npm run build`, затем откройте `/blog/<slug>`, ленту `/blog` и `/sitemap.xml`.
+5. Если статья нашлась, но не открывается на опубликованном сайте, проверьте ответ локального или публичного сервера и дождитесь выкладки. [Чем отличаются next dev, next build и next start](/blog/nextjs-dev-build-start)
+
+В нашем опыте сборка прошла без ошибок, но три из четырёх файлов не были прочитаны коллекцией. Поэтому проверять стоит не только сообщения Next.js, но и сам файл с его расширением, вложенностью и именем.
