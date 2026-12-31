@@ -1,0 +1,86 @@
+---
+title: "Почему в разметке BlogPosting статьи блога нет изображения"
+description: "В JSON-LD статьи блога Orca Guide не было поля image, хотя у TechArticle справочника оно есть. В отдельной копии добавили image в BlogPosting и сверили JSON-LD production-сборки и адрес картинки."
+publishedAt: "2026-12-31"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+В JSON-LD статьи блога Orca Guide 31 декабря 2026 года не было поля `image`: объект `BlogPosting` перечислял заголовок, описание, дату и автора, но не ссылку на изображение. У `TechArticle` страницы справочника `/docs/agents/codex` это поле присутствовало. Мы проверили разницу на production-сборке и в отдельной копии добавили `image` в `BlogPosting`.
+
+## Что показала разметка
+
+На ревизии Orca Guide [`55ee4c6`](https://github.com/rusakoff/orcaguide/commit/55ee4c6f7b7c3b7d8a7f8061ab0794490484b59e) обе страницы отвечали `200` и имели собственный canonical. Разметка при этом различалась:
+
+| Страница | Тип в JSON-LD | Поле `image` |
+| --- | --- | --- |
+| `/blog/pochemu-faq-ob-orca-poluchaet-pokazy` | `BlogPosting` | Нет |
+| `/docs/agents/codex` | `TechArticle` | `https://orcaguide.ru/og/docs/agents/codex/image.png` |
+
+В [документации Google по разметке статей](https://developers.google.com/search/docs/appearance/structured-data/article?hl=ru) поле `image` относится к рекомендуемым свойствам. Его отсутствие не считается ошибкой, но поисковик не получает ссылку на изображение, связанное со статьёй. В [Schema.org](https://schema.org/BlogPosting) поле `image` описано как изображение, представляющее материал. Google просит, чтобы картинка была доступна для сканирования и соответствовала содержанию страницы.
+
+## Где изображение не попало в JSON-LD
+
+Страница статьи собирает разметку прямо в `app/blog/[slug]/page.tsx`. В объекте `BlogPosting` перечислены заголовок, описание, адрес, язык, дата публикации, рубрика, автор и издатель, но поля `image` среди них нет. [Код разметки статьи](https://github.com/rusakoff/orcaguide/blob/55ee4c6f7b7c3b7d8a7f8061ab0794490484b59e/app/blog/%5Bslug%5D/page.tsx#L82-L94)
+
+У справочника общий генератор разметки лежит в `lib/seo.ts`. Там для `TechArticle` уже собирается адрес `/og/docs/<раздел>/image.png`, поэтому у страниц документации изображение есть. [Разметка материалов справочника](https://github.com/rusakoff/orcaguide/blob/55ee4c6f7b7c3b7d8a7f8061ab0794490484b59e/lib/seo.ts#L128-L152) У блога отдельного генератора картинок нет, и в `BlogPosting` ссылку на общую карточку сайта просто не передавали.
+
+## Что изменили в отдельной копии
+
+Опыт провели в отдельном рабочем дереве Git от ревизии `55ee4c6` на Next.js 16.2.11 и Node.js 24.24.0. Сначала собрали сайт и подняли сервер на порту 3460.
+
+```sh
+git worktree add --detach /tmp/orca-exp-46 55ee4c6
+cd /tmp/orca-exp-46
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3460
+```
+
+Во втором терминале сохранили HTML статьи и вытащили объект `BlogPosting` из JSON-LD:
+
+```sh
+curl -sS http://127.0.0.1:3460/blog/pochemu-faq-ob-orca-poluchaet-pokazy \
+  -o /tmp/blog-post.html
+python3 - <<'PY'
+import json, re
+
+html = open("/tmp/blog-post.html").read()
+raw = re.search(
+    r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+).group(1)
+graph = json.loads(raw)["@graph"]
+post = next(item for item in graph if item["@type"] == "BlogPosting")
+print(post.get("image"))
+PY
+```
+
+Проверка напечатала `None`. Затем в `app/blog/[slug]/page.tsx` добавили одну строку с абсолютным адресом общей картинки сайта. Переменная `siteUrl` в этом файле уже импортирована.
+
+```diff
+             url,
+             mainEntityOfPage: url,
++            image: new URL("/opengraph-image", siteUrl).toString(),
+             inLanguage: "ru-RU",
+             datePublished: publishedAt,
+```
+
+После правки выполнили `npm run types:check` и `npm run build`, запустили сервер на порту 3461 и повторили запрос. В выводе появилось `https://orcaguide.ru/opengraph-image`.
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| `BlogPosting.image` у статьи блога | Поле отсутствует | `https://orcaguide.ru/opengraph-image` |
+| Адрес из `image` | Не проверялся | `200`, `image/png` |
+| `TechArticle.image` у `/docs/agents/codex` | `https://orcaguide.ru/og/docs/agents/codex/image.png` | Без изменений |
+| HTTP-ответ и canonical статьи блога | `200`, свой адрес | `200`, свой адрес |
+| `npm run types:check` и `npm run build` | Проходят на исходной ревизии | Проходят после правки |
+
+`new URL("/opengraph-image", siteUrl).toString()` собирает абсолютный URL из `siteUrl`. Относительный путь в JSON-LD хуже для внешних потребителей разметки: у них нет контекста страницы, относительно которой его нужно раскрывать. Адрес `/opengraph-image` отдаёт готовую карточку 1200 × 630, которая уже используется главной страницей.
+
+## Что учесть перед переносом
+
+В этом опыте картинка общая для сайта, а не отдельная иллюстрация к статье. Google рекомендует использовать изображения, связанные с содержанием материала, поэтому для конкретных статей лучше подойдёт собственный маршрут вроде `/og/docs/...`. Разметку `BlogPosting` изменили только в отдельном worktree: основная ветка Orca Guide и метатеги `og:image` и `twitter:image` остались как были. Про теги превью в мессенджерах есть отдельный выпуск [«Почему у статьи блога нет картинки в превью ссылки»](/blog/pochemu-u-stati-bloga-net-kartinki-v-prevyu-ssylki), а про `dateModified` и `lastmod` — [«Почему правка статьи не обновляет lastmod в sitemap»](/blog/pochemu-pravka-ne-obnovlyaet-lastmod-v-sitemap). Правки в этих материалах не пересекаются.
+
+Чтобы проверить свою страницу, найдите в её HTML блок `application/ld+json`, убедитесь, что объект статьи содержит `image` с абсолютным URL, и запросите этот URL отдельно. Ответ `200` с типом `image/png` или `image/jpeg` подтверждает доступность файла. Наличие поля `image` не гарантирует расширенный результат в Google, как и сама разметка не заменяет видимое содержание страницы. [Разметка статей Google](https://developers.google.com/search/docs/appearance/structured-data/article?hl=ru)
