@@ -1,0 +1,124 @@
+---
+title: "Почему запрос «orca mobile» ушёл со страницы о приложении на установку APK"
+description: "За 02.12–29.12.2026 запросы с «orca mobile» видны у /docs/reference/android-apk, строки /docs/reference/mobile в отчёте нет. В отдельной копии вынесли Orca Mobile для iOS и Android в title, description и первый экран и сверили production-сборку."
+publishedAt: "2027-01-01"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/reference/mobile
+  - /docs/reference/android-apk
+  - /docs/reference/mobile-workspaces
+---
+
+В отчёте Google Search Console за 02.12–29.12.2026 у [`/docs/reference/android-apk`](/docs/reference/android-apk) было 64 показа и один клик. В видимых запросах этой страницы есть `orca mobile`, `orca mobile app` и ещё четыре формулировки об Android-приложении. У [`/docs/reference/mobile`](/docs/reference/mobile), которая рассказывает об Orca Mobile в целом, за этот период строки в таблице страниц нет, хотя месяцем раньше запросы с `orca mobile` показывались именно у неё.
+
+Редиректа между адресами нет: оба отвечают `200`, и у каждого свой canonical. Формулировки при этом различались. У страницы о приложении заголовок «Мобильное приложение Orca» и описание про подключение не называли `Orca Mobile` и Android, а страница установки начиналась с Google Play и APK без объяснения назначения приложения. Мы проверили в отдельной копии на production-сборке, как прямой ответ в `title`, `description` и первом абзаце меняет метаданные и HTML без смены URL.
+
+## Что показала Search Console
+
+Данные взяты из отчёта «Эффективность» Google Search Console, веб-поиск. Для сравнения приведён предыдущий период 04.11–01.12.2026.
+
+| Период и страница | Показы | Клики | CTR | Средняя позиция |
+| --- | ---: | ---: | ---: | ---: |
+| 02.12–29.12.2026, `/docs/reference/android-apk` | 64 | 1 | 1,56 % | 5,89 |
+| 02.12–29.12.2026, `/docs/reference/mobile-workspaces` | 53 | 3 | 5,7 % | 5,1 |
+| 04.11–01.12.2026, `/docs/reference/mobile` | 76 | 0 | 0 % | 9,0 |
+
+За 04.11–01.12.2026 по запросам, содержащим `orca mobile`, было 31 показ, ноль кликов и средняя позиция 5,2; показывалась страница `/docs/reference/mobile`. За 02.12–29.12.2026 тот же фильтр даёт 9 показов, ноль кликов и позицию 9,2 уже у `/docs/reference/android-apk`. Строки `/docs/reference/mobile` в таблице страниц за декабрь нет. Для сравнения страница [о мобильных workspaces](/docs/reference/mobile-workspaces) получила 53 показа и три клика при позиции 5,1.
+
+В разрезе страницы установки видны шесть запросов:
+
+| Запрос | Показы | Клики | Позиция |
+| --- | ---: | ---: | ---: |
+| `orca android` | 1 | 1 | 7 |
+| `orca mobile` | 7 | 0 | 8,7 |
+| `orca android app` | 6 | 0 | 8,8 |
+| `orca mobile app` | 2 | 0 | 11 |
+| `orca for android` | 1 | 0 | 9 |
+| `orca приложение` | 1 | 0 | 11 |
+
+Видимые строки покрывают 18 показов из 64; остальные Google в таблице запросов не разбил. Единственный клик пришёл по `orca android`. Выборка маленькая: 9 показов по формулировкам с `orca mobile` в текущем периоде и 18 из 64 видимых показов по странице установки не доказывают, что дело именно в метаданных. Отчёт показывает, какие URL и запросы Google связал, но не объясняет причину. [Справка Search Console об отчёте «Эффективность»](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что было в трёх страницах
+
+[Страница о приложении](/docs/reference/mobile) 01.01.2027 отвечала `200` с заголовком и H1 «Мобильное приложение Orca», описанием «Подключите телефон к настольной Orca или Remote Orca Server через Relay или локальную сеть.» и первым абзацем «Orca Mobile в Beta работает с настольным Orca или Remote Orca Server». Названия `Orca Mobile` в заголовке и описании не было, а iOS и Android упоминались только в ссылках на магазины и в строке про Android-пакет.
+
+У [страницы установки](/docs/reference/android-apk) заголовок и H1 «Установка Orca Mobile на Android», описание «Установите актуальный пакет из Google Play или загрузите официальный APK.». Первый абзац сразу отправлял в Google Play и не связывал установку с подключением к хосту. [Страница мобильных workspaces](/docs/reference/mobile-workspaces) описывала работу с проектами, файлами, чатом и Git; её оставили контролем.
+
+Сверка с [официальной страницей Orca о мобильном приложении](https://orca.dev/docs/mobile) и [страницей об установке на Android](https://orca.dev/docs/android-apk) 01.01.2027 подтвердила формулировки: приложение выходит для iOS и Android, подключается к настольной Orca или Remote Orca Server, а на Android ставится из Google Play или отдельным APK. Новых обещаний о продукте в правку не добавляли.
+
+## Проверка на локальной production-сборке
+
+Взяли ревизию Orca Guide [`0b5b938`](https://github.com/rusakoff/orcaguide/commit/0b5b9389d819ae114ac1c31259c390646f334e8d) в отдельное рабочее дерево и собрали сайт на Next.js 16.2.11, Node.js 24.24.0 и npm 11.21.3. Сервер до правки запустили на порту `3470`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-47 0b5b938
+cd /tmp/orca-exp-47
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3470
+```
+
+Во втором терминале сохранили HTML трёх страниц и выписали метаданные:
+
+```sh
+for slug in mobile android-apk mobile-workspaces; do
+  curl -sS -o "/tmp/before-$slug.html" \
+    "http://127.0.0.1:3470/docs/reference/$slug"
+  grep -oE '<title>[^<]+|<meta name="description"[^>]*>|<meta property="og:description"[^>]*>|<link rel="canonical"[^>]*>|<h1[^>]*>[^<]+' \
+    "/tmp/before-$slug.html"
+done
+```
+
+Затем в том же worktree поправили только `content/docs/reference/mobile.mdx` и `content/docs/reference/android-apk.mdx`. На странице приложения заменили `title`, `description` и первый абзац; адрес файла, `source` и `verifiedAt` не трогали. На странице установки оставили `title`, H1 и команды, но уточнили `description` и добавили вводный абзац о назначении приложения.
+
+```diff
+ # content/docs/reference/mobile.mdx
+-title: "Мобильное приложение Orca"
+-description: "Подключите телефон к настольной Orca или Remote Orca Server через Relay или локальную сеть."
++title: "Orca Mobile: приложение для iOS и Android"
++description: "Orca Mobile для iOS и Android подключается к настольной Orca или Remote Orca Server через Relay или локальную сеть. Установите приложение и привяжите телефон."
+...
+-Orca Mobile в Beta работает с настольным Orca или [Remote Orca Server](/docs/reference/remote-servers).
++**Orca Mobile** — приложение Orca для iOS и Android. Оно работает в Beta с настольным Orca или [Remote Orca Server](/docs/reference/remote-servers): установите приложение из App Store, Google Play или загрузите официальный APK.
+
+ # content/docs/reference/android-apk.mdx
+-description: "Установите актуальный пакет из Google Play или загрузите официальный APK."
++description: "Установите Orca Mobile для Android из Google Play или по официальной ссылке на APK и подключите телефон к настольной Orca или Remote Orca Server."
+...
++**Orca Mobile для Android** ставят из Google Play или по официальному APK. Приложение подключается к настольной Orca или Remote Orca Server; порядок привязки описан на странице [Orca Mobile](/docs/reference/mobile).
++
+ Откройте [Orca Mobile в Google Play](https://play.google.com/store/apps/details?id=dev.orca.app).
+```
+
+В diff сокращены длинные строки: ссылки и оставшийся текст не менялись. После пересборки сервер подняли на порту `3471` и повторили запросы к трём страницам.
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| HTTP-ответ трёх страниц | `200` | `200` |
+| `<title>` и H1 `/docs/reference/mobile` | «Мобильное приложение Orca» | «Orca Mobile: приложение для iOS и Android» |
+| `meta description` и `og:description` страницы приложения | «Подключите телефон к настольной Orca или Remote Orca Server через Relay или локальную сеть.» | «Orca Mobile для iOS и Android подключается к настольной Orca или Remote Orca Server через Relay или локальную сеть. Установите приложение и привяжите телефон.» |
+| Первый абзац страницы приложения в HTML | Начинался с «Orca Mobile в Beta работает…» | Начинается с «Orca Mobile — приложение Orca для iOS и Android…» |
+| `title` и H1 `/docs/reference/android-apk` | «Установка Orca Mobile на Android» | Без изменений |
+| `meta description` и `og:description` страницы установки | «Установите актуальный пакет из Google Play или загрузите официальный APK.» | «Установите Orca Mobile для Android из Google Play или по официальной ссылке на APK и подключите телефон к настольной Orca или Remote Orca Server.» |
+| Первый абзац страницы установки в HTML | Сразу «Откройте Orca Mobile в Google Play…» | Начинается с назначения приложения и ссылки на `/docs/reference/mobile` |
+| canonical трёх страниц | Собственные адреса на `https://orcaguide.ru` | Без изменений |
+| Ссылки на `/docs/*` в HTML | По 29 на каждой странице | Те же 29 ссылок |
+| `/docs/reference/mobile-workspaces` (контроль) | Свои title, description, H1, canonical | Без изменений |
+
+Новые заголовок, описание и первые абзацы видны и в метатегах, и в тексте HTML. Адреса и canonical остались прежними, поэтому маршруты страниц не менялись. Ссылка на `/docs/reference/mobile` уже была на странице установки в тексте про повторную привязку; новый абзац добавил второе упоминание, но набор внутренних ссылок в HTML не изменился. Все три адреса остались в локальном `sitemap.xml`.
+
+Правка осталась в отдельном worktree: опубликованные страницы справочника в основной ветке не изменились. Если переносить её в справочник, обновите `updatedAt` и проверьте страницы после деплоя. [Почему правка статьи не обновляет lastmod в sitemap](/blog/pochemu-pravka-ne-obnovlyaet-lastmod-v-sitemap)
+
+## Что из этого следует
+
+Сборка подтверждает только `title`, `description`, HTML, canonical и ссылки. Она не показывает, выберет ли Google новое название для результата и изменится ли CTR. По этим данным нельзя утверждать, что страница установки «забрала» запрос у обзора приложения: отчёт фиксирует связь запросов с URL за выбранные периоды, а выборка по `orca mobile` мала. Нужно дождаться обновления Search Console после переноса правки и сравнить те же запросы. Google сам формирует заголовок ссылки и сниппет. [Как Google формирует заголовки ссылок](https://developers.google.com/search/docs/appearance/title-link?hl=ru) · [Как формируются сниппеты](https://developers.google.com/search/docs/appearance/snippet?hl=ru)
+
+Порядок проверки для нескольких связанных страниц:
+
+1. Выпишите из Search Console показы и запросы по каждой странице за два соседних периода. Отметьте, у какого URL запрос был раньше и у какого виден сейчас, и отдельно посчитайте видимую долю показов.
+2. Сверьте `title`, `description`, H1 и первый абзац с запросами. Если страница-обзор не называет продукт и платформы, а страница установки не объясняет назначение, сформулируйте прямой ответ в начале обеих, не меняя URL.
+3. Соберите production-версию и сравните HTTP-ответ, `title`, `description`, `og:description`, H1, первый абзац, canonical и ссылки до и после. Одну похожую страницу оставьте контролем.
+4. Переносите правку только после повторного запроса к Search Console: он покажет, изменились ли страницы и запросы, а не только метатеги.
+
+Здесь проверялись три страницы об Orca Mobile, а не страницы об Antigravity CLI из выпуска [«Почему страницы об Antigravity CLI и аккаунтах получают 104 показа и один клик»](/blog/pochemu-stranitsy-antigravity-bez-klikov), FAQ из выпуска [«Почему FAQ об Orca получает показы, а „Что такое Orca?“ — нет»](/blog/pochemu-faq-ob-orca-poluchaet-pokazy) или статьи блога из выпусков [про показы без кликов](/blog/pochemu-statya-bloga-poluchaet-pokazy-bez-klikov) и [про удаление worktree](/blog/pochemu-statya-pro-udalenie-worktree-bez-klikov).
