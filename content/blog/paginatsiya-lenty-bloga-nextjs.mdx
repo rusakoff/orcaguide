@@ -1,0 +1,140 @@
+---
+title: "Как разбить ленту блога на страницы в Next.js"
+description: "В Orca Guide /blog отдавал 51 карточку одним HTML на 146 797 байт. В отдельной копии разбили ленту по 12 статей, добавили /blog/page/2–5, canonical, sitemap и проверку seo:check."
+publishedAt: "2027-01-01"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/community/how-to-contribute
+---
+
+1 января 2027 года лента [`/blog`](/blog) в Orca Guide отдавала все 51 опубликованную статью одним HTML: 51 карточка и 146 797 байт на локальной production-сборке. Адрес `/blog/page/2` отвечал `404`. В отдельной копии репозитория мы разбили ленту по 12 карточек, добавили четыре страницы `/blog/page/2`–`/blog/page/5`, прописали каждой свой canonical, включили их в `sitemap.xml` и поправили `npm run seo:check`, который сначала принял новые страницы за статьи. Основную ветку не меняли.
+
+## Что показала исходная сборка
+
+Опыт шёл на ревизии Orca Guide [`f001da1`](https://github.com/rusakoff/orcaguide/tree/f001da1e47e3bf1a6fa8c1950f3fcfffeebe44fe) в отдельном рабочем дереве, на Next.js 16.2.11, Node.js 24.24.0 и npm 11.21.3. Сайт собрали и запустили на порту `3480`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-48 f001da1
+cd /tmp/orca-exp-48
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3480
+```
+
+Во втором терминале посчитали карточки в HTML ленты, запросили второй адрес и число URL в карте сайта:
+
+```sh
+base=http://127.0.0.1:3480
+curl -sS -o /tmp/blog-before.html -w '%{http_code} %{size_download}\n' "$base/blog"
+rg -o 'class="[^"]*postLink[^"]*"' /tmp/blog-before.html | wc -l
+curl -sS -o /dev/null -w '%{http_code}\n' "$base/blog/page/2"
+curl -sS "$base/sitemap.xml" | grep -c '<loc>'
+```
+
+```text
+200 146797
+51
+404
+153
+```
+
+Все карточки собирались одним компонентом `app/blog/page.tsx` из массива `blogPosts`. Второй страницы не было: для `/blog/page/2` не существовало подходящего файла маршрута, поэтому запрос возвращал `404`.
+
+## Как разбили статьи на страницы
+
+Список статей уже лежит в [`lib/blog.ts`](https://github.com/rusakoff/orcaguide/blob/f001da1e47e3bf1a6fa8c1950f3fcfffeebe44fe/lib/blog.ts). Массив `blogPosts` отбрасывает черновики и сортирует записи по `publishedAt`. Пагинация не создаёт второй список, а режет этот массив. В учебной копии добавили небольшой модуль `lib/blog-pagination.ts`:
+
+```ts
+import { blogPosts } from "./blog";
+
+export const BLOG_PAGE_SIZE = 12;
+export const BLOG_PAGE_COUNT = Math.ceil(blogPosts.length / BLOG_PAGE_SIZE);
+
+export function getBlogPage(page: number) {
+  if (!Number.isInteger(page) || page < 1 || page > BLOG_PAGE_COUNT) {
+    return null;
+  }
+
+  const start = (page - 1) * BLOG_PAGE_SIZE;
+  return blogPosts.slice(start, start + BLOG_PAGE_SIZE);
+}
+```
+
+Для 51 статьи получилось пять страниц: четыре по 12 карточек и последняя с тремя. Разметку карточек вынесли в `app/blog/blog-feed.tsx`, чтобы не дублировать её между `/blog` и новыми адресами. Первая страница осталась на `/blog` и берёт `getBlogPage(1)`. Остальные обслуживает маршрут `app/blog/page/[page]/page.tsx`. Он перечисляет статические адреса со второй по пятую и отключает остальные значения параметра:
+
+```tsx
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return Array.from({ length: BLOG_PAGE_COUNT - 1 }, (_, index) => ({
+    page: String(index + 2),
+  }));
+}
+```
+
+Запросы `/blog/page/1` и `/blog/page/6` возвращают `404`, поэтому первая страница не дублируется по второму адресу. Внизу ленты появилась навигация `<nav aria-label="Страницы блога">` со ссылками «Предыдущая страница» и «Следующая страница». У каждой страницы свой `title` и `description` с номером и диапазоном статей, а `alternates.canonical` указывает на собственный адрес. Для второй страницы заголовок выглядит как «Блог о работе с ИИ-агентами — страница 2», описание называет статьи 13–24 из 51. [Динамические маршруты Next.js](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes) · [generateStaticParams](https://nextjs.org/docs/app/api-reference/functions/generate-static-params) · [Поле canonical в metadata](https://nextjs.org/docs/app/api-reference/functions/generate-metadata#alternates)
+
+В `app/sitemap.ts` добавили четыре адреса `/blog/page/2`–`/blog/page/5` с датой последней публикации. Вместе с ними в карте сайта стало 157 URL вместо 153.
+
+## Где споткнулся seo:check
+
+После сборки с новыми адресами `npm run seo:check` завершился ошибкой:
+
+```text
+AssertionError [ERR_ASSERTION]: Состав llms.txt расходится с sitemap
+- https://orcaguide.ru/blog/page/2
+- https://orcaguide.ru/blog/page/3
+- https://orcaguide.ru/blog/page/4
+- https://orcaguide.ru/blog/page/5
+```
+
+Скрипт выбирал для сверки с `/llms.txt` и `/llms-full.txt` все URL, путь которых начинается с `/docs` или `/blog/`. Новые страницы пагинации попали под это правило, хотя текстовые каталоги содержат только страницы справочника и статьи блога. В отдельной копии условие дополнили исключением для пути `/blog/page/<номер>`:
+
+```diff
+ const articles = urls
+-  .filter((url) => /^\/(docs(?:\/|$)|blog\/)/.test(new URL(url).pathname))
++  .filter((url) => {
++    const { pathname } = new URL(url);
++    return (
++      /^\/(docs(?:\/|$)|blog\/)/.test(pathname) &&
++      !/^\/blog\/page\/\d+$/.test(pathname)
++    );
++  })
+   .sort();
+```
+
+После правки проверка прошла: `Проверено URL из sitemap — 157. Статей блога со ссылками из справочника — 25.` Состав `/llms.txt` не менялся: там остались ссылки на 51 статью и ни одной страницы пагинации.
+
+## Результат на production-сборке
+
+В том же рабочем дереве выполнили `npm run types:check` и `npm run build`, затем подняли сервер на порту `3481` и повторили запросы.
+
+```sh
+npm run start -- --hostname 127.0.0.1 --port 3481
+```
+
+| Проверка | До правки | После правки |
+| --- | --- | --- |
+| Карточек в HTML `/blog` | 51 | 12 |
+| Размер HTML `/blog` | 146 797 байт | 51 247 байт |
+| `/blog/page/2` | `404` | `200`, 12 карточек, 51 285 байт |
+| `/blog/page/5` | `404` | `200`, 3 карточки |
+| `/blog/page/1` и `/blog/page/6` | `404` | `404` |
+| Canonical `/blog` | `https://orcaguide.ru/blog` | Без изменений |
+| Canonical `/blog/page/2` | Страницы не было | `https://orcaguide.ru/blog/page/2` |
+| Адресов в `sitemap.xml` | 153 | 157 |
+| Прямой адрес статьи блога | `200` | `200` |
+| `npm run seo:check` | Не запускали | Код `0`, 157 URL |
+
+Все 51 карточка распределились по пяти страницам без дублей: 12 + 12 + 12 + 12 + 3. Пометка «Свежая статья» осталась только у первой карточки на `/blog`. `title` и `description` не повторяются ни на одном из 157 адресов. В таблице маршрутов сборки появился `/blog/page/[page]` с четырьмя статическими адресами, а число статических страниц выросло с 357 до 361.
+
+Размер HTML первой страницы уменьшился на 65%: 51 247 байт вместо 146 797. Это локальные числа без сжатия, но направление понятное: браузер получает только 12 карточек и навигацию, а остальные статьи загружаются по отдельным адресам.
+
+## Что учесть перед переносом
+
+Пагинация осталась в отдельном worktree, основная ветка Orca Guide не менялась. Если переносить решение, сначала выберите размер страницы. В опыте это 12 карточек; число страниц и адреса пересчитываются из `blogPosts`, поэтому после добавления новых статей новые URL появятся в sitemap автоматически.
+
+Проверьте три границы. `/blog/page/1` не должен открывать копию `/blog`, номер больше последнего должен отвечать `404`, а canonical каждой страницы должен вести на неё саму, не на `/blog`. Разные `title` и `description` нужны не только для поисковиков: `npm run seo:check` сравнивает их по всем адресам из карты сайта. Если добавляете страницы пагинации в sitemap, обновите условие в `scripts/check-seo.mjs`, иначе проверка потребует включить их в `/llms.txt` и `/llms-full.txt`. Сами текстовые каталоги лучше оставить списком статей и справочника.
+
+О сортировке карточек и датах есть отдельный выпуск [«Как работает сортировка статей по дате в Next.js»](/blog/sortirovka-statey-po-date-nextjs), о проверке публикации — [«Как проверить публикацию страницы в Next.js»](/blog/proverka-publikatsii-nextjs), а о причинах, по которым новая статья может не появиться в ленте, — [«Почему новая статья не появилась в ленте блога Orca Guide»](/blog/pochemu-novaya-statya-ne-popala-v-lentu).
