@@ -1,0 +1,120 @@
+---
+title: "Почему установка Orca на macOS через Homebrew получает показы без кликов"
+description: "У /docs/reference/install-macos 95 показов и 3 клика, 41 показ дали запросы про Homebrew. В отдельной копии вынесли Homebrew и команду brew install --cask stablyai/orca/orca в title, description и первый абзац и сверили production-сборку."
+publishedAt: "2027-01-02"
+rubric: "Рабочий процесс"
+draft: false
+examplesFor:
+  - /docs/reference/install-macos
+  - /docs/reference/install-linux
+  - /docs/reference/install
+---
+
+За 04.12–31.12.2026 у страницы [`/docs/reference/install-macos`](/docs/reference/install-macos) в Google Search Console было 95 показов и три клика. В таблице запросов для неё есть `orca brew`, `brew orca`, `orca homebrew`, `orca brew install` и `orca install brew`. Десять видимых строк дают 41 показ из 95 и один клик. При этом в заголовке «Установка Orca на macOS» не было слова Homebrew, описание упоминало Homebrew, но не показывало саму команду, а `brew install --cask stablyai/orca/orca` стояла только в блоке кода ниже.
+
+Мы проверили в отдельной копии Orca Guide на production-сборке, что меняется, если вынести Homebrew и точную команду в `title`, `description` и первый абзац. Адрес страницы, canonical и контрольные страницы справочника не менялись.
+
+## Что показала Search Console
+
+Данные взяты из отчёта «Эффективность», веб-поиск, за 04.12–31.12.2026. За предыдущие 28 дней 06.11–03.12.2026 строки этой страницы в таблице нет.
+
+| Страница и период | Показы | Клики | CTR | Средняя позиция |
+| --- | ---: | ---: | ---: | ---: |
+| `/docs/reference/install-macos`, 04.12–31.12.2026 | 95 | 3 | 3,2 % | 6,3 |
+| `/docs/reference/install-linux`, 04.12–31.12.2026 | 153 | 9 | 5,9 % | 8,2 |
+| `/docs/reference/install`, 06.11–03.12.2026 | 7 | 1 | — | — |
+
+Во вкладке «Запросы» с фильтром по `/docs/reference/install-macos` видны десять строк:
+
+| Запрос | Показы | Клики | Позиция |
+| --- | ---: | ---: | ---: |
+| `orca brew` | 12 | 0 | 5,2 |
+| `brew orca` | 11 | 1 | 6,1 |
+| `orca install macos` | 7 | 0 | 8,7 |
+| `orca homebrew` | 2 | 0 | 5,5 |
+| `homebrew orca` | 2 | 0 | 6 |
+| `orca brew install` | 2 | 0 | 7 |
+| `orca install brew` | 2 | 0 | 8,5 |
+| `macos orca` | 1 | 0 | 6 |
+| `how to install orca on mac` | 1 | 0 | 11 |
+| `orka homebrew` | 1 | 0 | 52 |
+
+На эти запросы приходится 41 показ и один клик, остальные 54 показа Google в таблице не разбил. Выборка маленькая: три клика на 95 показов и один клик на 41 видимый показ не доказывают, что причина низкого CTR именно в заголовке. Для сравнения, у `/docs/reference/install-linux` CTR 5,9 % даже при более низкой средней позиции 8,2, то есть позиция не объясняет разницу полностью. [Справка Search Console об отчёте «Эффективность»](https://support.google.com/webmasters/answer/7576553?hl=ru)
+
+## Что было в MDX и на публичном сайте
+
+На ревизии Orca Guide [`09a1786`](https://github.com/rusakoff/orcaguide/commit/09a1786b93eca18e20d5a4b78fa9c6f6c0904df9) в `content/docs/reference/install-macos.mdx` стояли `title: "Установка Orca на macOS"` и `description: "Установите Orca на Apple Silicon или Intel и настройте обновления через приложение или Homebrew."`. Первый абзац начинался с требования «Orca требует macOS 13.4 или новее. В меню Об этом Mac проверьте версию системы и процессор…».
+
+Точная команда `brew install --cask stablyai/orca/orca` была в разделе «Homebrew» ниже, в блоке кода. В заголовке и первом абзаце не было ни Homebrew, ни команды; описание называло Homebrew, но не показывало команду. [Официальная инструкция Orca для macOS](https://orca.dev/docs/install#macos) указывает тот же полный cask.
+
+Для сравнения, у [`/docs/reference/install-linux`](/docs/reference/install-linux) заголовок называет платформу, а описание перечисляет AppImage, DEB, RPM и проверку команды `orca-ide`. У [`/docs/reference/install`](/docs/reference/install) описание уже говорит о сборках для macOS, Windows и Linux и Homebrew, но точная команда там тоже стоит в блоке кода ниже.
+
+Публичную версию проверили 2 января 2027 года: все три адреса ответили `200`, каждый отдал собственный canonical, и все три нашлись в `sitemap.xml`.
+
+## Проверка на локальной production-сборке
+
+Взяли ревизию `09a1786` в отдельное рабочее дерево, установили зависимости и собрали сайт на Next.js 16.2.11, Node.js 24.24.0 и npm 11.21.3. Сервер запустили на порту `3480`.
+
+```sh
+git worktree add --detach /tmp/orca-exp-50 09a1786
+cd /tmp/orca-exp-50
+npm ci
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3480
+```
+
+Во втором терминале сохранили HTML трёх страниц и выписали метаданные:
+
+```sh
+for path in install-macos install-linux install; do
+  curl -sS -o "/tmp/before-50-$path.html" \
+    "http://127.0.0.1:3480/docs/reference/$path"
+  grep -oE '<title>[^<]+|<meta name="description"[^>]*>|<meta property="og:(title|description)"[^>]*>|<link rel="canonical"[^>]*>|<h1[^>]*>[^<]+' \
+    "/tmp/before-50-$path.html"
+done
+```
+
+Затем в том же worktree поправили только `content/docs/reference/install-macos.mdx`: заменили заголовок и описание, а первый абзац начали с команды Homebrew. `verifiedAt` не трогали.
+
+```diff
+-title: "Установка Orca на macOS"
+-description: "Установите Orca на Apple Silicon или Intel и настройте обновления через приложение или Homebrew."
++title: "Установка Orca на macOS через Homebrew или DMG"
++description: "Установите Orca на macOS через Homebrew командой brew install --cask stablyai/orca/orca или из DMG для Apple Silicon и Intel."
+...
+-Orca требует **macOS 13.4 или новее**. В меню **Об этом Mac** проверьте версию системы и процессор. Скачайте DMG для **Apple Silicon** или **Intel**. Сборки подписаны и notarized. При первом запуске macOS может попросить подтверждение открытия.
++Установить Orca на macOS 13.4 или новее можно через Homebrew: `brew install --cask stablyai/orca/orca`. Для **Apple Silicon** или **Intel** также есть отдельные DMG. Сборки подписаны и notarized, поэтому при первом запуске macOS может попросить подтверждение открытия. Версия системы и процессор указаны в меню **Об этом Mac**.
+```
+
+После `npm run types:check` и `npm run build` перезапустили сервер и повторили запросы к тем же адресам.
+
+| Что проверили | До правки | После правки |
+| --- | --- | --- |
+| HTTP-ответ `/docs/reference/install-macos` | `200` | `200` |
+| `<title>` и H1 | «Установка Orca на macOS» | «Установка Orca на macOS через Homebrew или DMG» |
+| `meta description` и `og:description` | «Установите Orca на Apple Silicon или Intel и настройте обновления через приложение или Homebrew.» | «Установите Orca на macOS через Homebrew командой brew install --cask stablyai/orca/orca или из DMG для Apple Silicon и Intel.» |
+| `og:title` | «Установка Orca на macOS» | «Установка Orca на macOS через Homebrew или DMG» |
+| Первый абзац в HTML | Начинается с «Orca требует macOS 13.4…» | Начинается с команды `brew install --cask stablyai/orca/orca` |
+| Команда в meta description и первом абзаце | Нет | Есть |
+| Canonical | `https://orcaguide.ru/docs/reference/install-macos` | Без изменений |
+| Размер HTML | 139 188 байт | 139 974 байта |
+| `/docs/reference/install-linux` и `/docs/reference/install` (контроль) | `200`, свои title, description и canonical | `200`, title, description и canonical без изменений |
+| Адреса в `sitemap.xml` | Все три страницы на месте | Все три страницы на месте |
+
+В HTML до правки команда уже встречалась внутри блока кода раздела «Homebrew», но отсутствовала в метатегах и первом абзаце. После правки она появилась в `meta description`, `og:description` и начале видимого текста. На контрольных страницах поменялся только фрагмент HTML с навигацией и связанными материалами: там теперь стоит новый заголовок изменённой страницы. Свои `title`, `description` и canonical остались прежними.
+
+## Что подтверждает сборка, а что нет
+
+Production-сборка подтверждает HTTP-ответ, маршрут, метатеги, H1 и содержимое HTML. Она не показывает, какой сниппет выберет Google и вырастет ли CTR: для этого нужно дождаться обновления данных Search Console. [Как Google формирует заголовки ссылок](https://developers.google.com/search/docs/appearance/title-link?hl=ru) · [Как формируются сниппеты](https://developers.google.com/search/docs/appearance/snippet?hl=ru)
+
+Если у страницы установки есть запросы про способ установки, проверка выглядит так:
+
+1. В Search Console откройте страницу с показами и выпишите видимые запросы. Отдельно посмотрите предыдущий период и соседнюю страницу для сравнения.
+2. Сверьте запросы с `title`, `description` и первым абзацем: есть ли в них название способа установки и точная команда.
+3. Если команда есть только ниже в блоке кода, попробуйте вынести её в описание и первый экран в отдельной копии, не меняя URL.
+4. Соберите production-версию и сравните HTTP-ответ, `title`, `description`, `og:title`, `og:description`, H1, canonical и размер HTML до и после. Соседние страницы оставьте контролем.
+5. Учитывайте размер выборки: 41 видимый показ и один клик не доказывают причину CTR. Оценивать результат стоит после обновления данных в Search Console.
+
+Правка справочника осталась в отдельном worktree, основная ветка Orca Guide не менялась. Если переносить её в справочник, добавьте `updatedAt` с датой содержательного изменения и проверьте страницы после деплоя. [Почему правка статьи не обновляет lastmod в sitemap](/blog/pochemu-pravka-ne-obnovlyaet-lastmod-v-sitemap)
+
+Похожие разборы других страниц справочника — в выпусках [о GitHub CLI](/blog/pochemu-stranitsa-spravochnika-bez-klikov), [о запросе «orca ade»](/blog/pochemu-orca-ade-vedyot-na-docs) и [о страницах Antigravity CLI](/blog/pochemu-stranitsy-antigravity-bez-klikov).
